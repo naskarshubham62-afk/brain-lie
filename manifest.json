@@ -1,0 +1,29 @@
+{
+  "name": "Brain Lie: Reflex Trap",
+  "short_name": "Brain Lie",
+  "description": "World-class endless Stroop reflex game with Offline Ghost Duels, 28-Day Season Pass, Perks, Daily Modifiers & Shareable Score Cards.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#030611",
+  "theme_color": "#030611",
+  "categories": [
+    "games",
+    "puzzle"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
