@@ -1,11 +1,25 @@
 {
-"background_color": "#ffffff",
-  "dir": "ltr",
-  "display": "standalone",
-  "name": "naskarshubham62-afk.github",
-  "orientation": "any",
-  "scope": "/",
-  "short_name": "naskarshubham62-afk.github",
-  "start_url": "/",
-  "theme_color": "#ffffff"
+  "name": "Brain Lie: Reflex Trap",
+  "short_name": "Brain Lie",
+  "description": "Endless Stroop reflex game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#030611",
+  "theme_color": "#030611",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
