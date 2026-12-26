@@ -1,0 +1,3888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#030611">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Brain Lie: Reflex Trap</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+      --sal: env(safe-area-inset-left, 0px);
+      --sar: env(safe-area-inset-right, 0px);
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #030611;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    #safe-probe {
+      position: fixed;
+      top: 0; left: 0; width: 0; height: 0;
+      padding-top: var(--sat);
+      padding-bottom: var(--sab);
+      padding-left: var(--sal);
+      padding-right: var(--sar);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .overlay-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 6, 17, 0.90);
+      z-index: 9000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .overlay-modal .panel {
+      width: 100%;
+      max-width: 350px;
+      background: #0f172a;
+      border: 1.5px solid #38bdf8;
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      color: #ffffff;
+    }
+    .overlay-modal h3 {
+      font-size: 18px;
+      font-weight: 900;
+      margin-bottom: 8px;
+      color: #38bdf8;
+    }
+    .overlay-modal p {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+    #modal-text-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid #334155;
+      background: #020617;
+      color: #f8fafc;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: manipulation;
+    }
+    #modal-text-input:focus {
+      border-color: #38bdf8;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .modal-actions button {
+      flex: 1;
+      border: none;
+      border-radius: 22px;
+      padding: 12px 10px;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-muted {
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+    }
+    .btn-primary {
+      background: #38bdf8;
+      color: #030611;
+    }
+    #info-body {
+      text-align: left;
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #cbd5e1;
+      background: #020617;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #1e293b;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: pan-y;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+<div id="safe-probe"></div>
+
+<div id="input-modal" class="overlay-modal">
+  <div class="panel">
+    <h3 id="modal-heading">GHOST CODE</h3>
+    <p id="modal-desc">Paste a friend's BL1-... challenge code below</p>
+    <input id="modal-text-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="BL1-...">
+    <div class="modal-actions">
+      <button id="modal-cancel" class="btn-muted" type="button">CANCEL</button>
+      <button id="modal-submit" class="btn-primary" type="button">CONFIRM</button>
+    </div>
+  </div>
+</div>
+
+<div id="info-modal" class="overlay-modal">
+  <div class="panel">
+    <h3 id="info-heading">PRIVACY & TERMS</h3>
+    <div id="info-body"></div>
+    <div class="modal-actions">
+      <button id="info-close" class="btn-primary" type="button">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// @ts-nocheck
+"use strict";
+
+// =================================================================
+// 1. RELEASE CONFIGURATION (Edit before Play Store / Capacitor build)
+// =================================================================
+const APP_CONFIG = {
+  title: "Brain Lie: Reflex Trap",
+  shortTitle: "Brain Lie",
+  version: "4.0.0",
+  packageId: "com.naskarshubham62.brainlie",
+  playStoreUrl: "https://play.google.com/store/apps/details?id=com.naskarshubham62.brainlie",
+  privacyUrl: "https://naskarshubham62-afk.github.io/brain-lie/privacy.html",
+  // Clean offline v1 flags: keep false until real native SDKs / backend are wired.
+  adsEnabled: false,
+  iapEnabled: false,
+  cloudEnabled: false,
+  analyticsEnabled: false,
+  remoteConfigUrl: "",
+  adProvider: "admob_or_applovin_max",
+  interstitialEvery: 3,
+  interstitialCooldownSec: 60,
+  seasonId: "S1",
+  seasonName: "NEON DAWN",
+  seasonStartDate: "2026-12-01",
+  seasonDays: 28,
+  reviveCoinCost: 60,
+  shieldCost: 40,
+  slowCost: 40,
+  skipCost: 50,
+  bundleCost: 100,
+  questRewardCoins: 100,
+  ghostWinBonus: 20,
+  tutorialBonusCoins: 25,
+  blitzDurationSec: 60,
+  blitzPenaltySec: 3.0,
+  zenLives: 3,
+  eventBanner: "",
+  skuCatalog: {
+    remove_ads:   { type: "non_consumable", coins: 0 },
+    season_pass:  { type: "non_consumable", coins: 0 },
+    starter_pack: { type: "consumable", coins: 400, shields: 2, slows: 2, skips: 2 },
+    coin_pack_s:  { type: "consumable", coins: 500 },
+    coin_pack_m:  { type: "consumable", coins: 1400 }
+  }
+};
+
+// =================================================================
+// 2. SAFE LOCAL STORAGE WRAPPER
+// =================================================================
+const Store = {
+  get: function(key, fallback) {
+    try {
+      const val = window.localStorage.getItem(key);
+      return val === null ? fallback : val;
+    } catch (e) {
+      return fallback;
+    }
+  },
+  set: function(key, val) {
+    try {
+      window.localStorage.setItem(key, String(val));
+    } catch (e) {}
+  },
+  getInt: function(key, fallback) {
+    const n = parseInt(Store.get(key, String(fallback)), 10);
+    return isNaN(n) ? fallback : n;
+  },
+  getJson: function(key, fallback) {
+    try {
+      const raw = Store.get(key, "");
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  },
+  clearAll: function() {
+    try {
+      const keys = [];
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        if (k && k.indexOf("bl_") === 0) keys.push(k);
+      }
+      for (let j = 0; j < keys.length; j++) {
+        window.localStorage.removeItem(keys[j]);
+      }
+    } catch (e) {}
+  }
+};
+
+// =================================================================
+// 3. UTILITIES, SEEDED PRNG & GHOST ENCODER (100% OFFLINE)
+// =================================================================
+function makeRng(seed) {
+  let a = seed >>> 0;
+  return function() {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function randomSeed() {
+  return Math.floor(Math.random() * 2147483000) + 1;
+}
+
+function getTodayKey() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+
+function getYesterdayKey() {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+
+function getDailySeed() {
+  const k = getTodayKey().replace(/-/g, "");
+  return (parseInt(k, 10) * 2654435761) >>> 0;
+}
+
+function sanitizeTag(raw) {
+  const clean = String(raw || "").toUpperCase().replace(/[^A-Z0-9 ]/g, "").trim();
+  return clean ? clean.slice(0, 10) : "PLAYER";
+}
+
+function pickRandom(arr, avoid) {
+  if (!arr || arr.length === 0) return "";
+  if (arr.length === 1) return arr[0];
+  let out = arr[Math.floor(Math.random() * arr.length)];
+  if (avoid && out === avoid) {
+    out = arr[(arr.indexOf(out) + 1) % arr.length];
+  }
+  return out;
+}
+
+function clamp(v, lo, hi) {
+  return v < lo ? lo : (v > hi ? hi : v);
+}
+
+const RIVAL_NAMES = [
+  "BYTE", "NOVA", "BLITZ", "SHADOW", "SPARK", "ECHO", "PULSE",
+  "PIXEL", "VOLT", "VEX", "KAI", "ORION", "ZED", "LYRA"
+];
+
+function toBase64Url(str) {
+  return window.btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+function fromBase64Url(b64) {
+  let norm = b64.replace(/-/g, "+").replace(/_/g, "/");
+  while (norm.length % 4 !== 0) norm += "=";
+  return window.atob(norm);
+}
+
+function encodeGhostCode(ghost) {
+  if (!ghost || !ghost.splits || ghost.splits.length === 0) return "";
+  const deltas = [];
+  let prev = 0;
+  const maxItems = Math.min(ghost.splits.length, 45);
+  for (let i = 0; i < maxItems; i++) {
+    const cur = Math.max(prev + 200, Math.round(ghost.splits[i]));
+    const ds = clamp(Math.round((cur - prev) / 100), 2, 99);
+    deltas.push(ds);
+    prev = cur;
+  }
+  const payload = sanitizeTag(ghost.name) + "|" + (ghost.seed >>> 0) + "|" + maxItems + "|" + deltas.join(",");
+  try {
+    return "BL1-" + toBase64Url(payload);
+  } catch (e) {
+    return "";
+  }
+}
+
+function decodeGhostCode(rawCode) {
+  try {
+    let text = String(rawCode || "").trim();
+    const pos = text.indexOf("BL1-");
+    if (pos === -1) return null;
+    text = text.slice(pos + 4).split(/[&\s#]/)[0];
+    const parts = fromBase64Url(text).split("|");
+    if (parts.length !== 4) return null;
+    const name = sanitizeTag(parts[0]);
+    const seed = parseInt(parts[1], 10);
+    const count = parseInt(parts[2], 10);
+    const rawDeltas = parts[3].split(",");
+    if (!seed || seed < 1 || !count || count < 1 || count > 60 || rawDeltas.length < 1) return null;
+    const splits = [];
+    let acc = 0;
+    const len = Math.min(count, rawDeltas.length);
+    for (let i = 0; i < len; i++) {
+      const ds = parseInt(rawDeltas[i], 10);
+      if (isNaN(ds) || ds < 1 || ds > 120) return null;
+      acc += ds * 100;
+      splits.push(acc);
+    }
+    return {
+      name: name,
+      seed: seed >>> 0,
+      score: splits.length,
+      splits: splits,
+      avgMs: Math.round(acc / splits.length),
+      source: "FRIEND"
+    };
+  } catch (e) {
+    return null;
+  }
+}
+
+function buildRivalGhost(seed, targetScore, forcedName) {
+  const rng = makeRng((seed ^ 0x5A5A5A5A) >>> 0);
+  const name = forcedName || RIVAL_NAMES[Math.floor(rng() * RIVAL_NAMES.length)];
+  const count = clamp(targetScore, 3, 45);
+  const splits = [];
+  let acc = 0;
+  const baseReaction = Math.max(520, 1080 - count * 15);
+  for (let i = 0; i < count; i++) {
+    const ramp = Math.max(0.75, 1.12 - i * 0.015);
+    const jitter = (rng() - 0.38) * 260;
+    const cardMs = clamp(Math.round(baseReaction * ramp + jitter), 380, 1450);
+    acc += cardMs;
+    splits.push(acc);
+  }
+  return {
+    name: name,
+    seed: seed >>> 0,
+    score: splits.length,
+    splits: splits,
+    avgMs: Math.round(acc / splits.length),
+    source: "RIVAL"
+  };
+}
+
+// =================================================================
+// 4. PROFILE, ECONOMY, SETTINGS & NATIVE MONETIZATION BRIDGE
+// =================================================================
+const DEFAULT_STATS = {
+  totalRuns: 0,
+  totalCorrect: 0,
+  totalWrong: 0,
+  totalRed: 0,
+  totalGolden: 0,
+  fastestMs: 0,
+  totalReactionMs: 0,
+  totalCoinsEarned: 0,
+  bestBlitz: 0,
+  bestZen: 0,
+  bestDaily: 0,
+  bestDailyDate: "",
+  bestStreakEver: 0,
+  longestLoginStreak: 1
+};
+
+const Player = {
+  coins: Store.getInt("bl_coins", 200),
+  hasNoAds: Store.get("bl_no_ads", "false") === "true",
+  shields: Store.getInt("bl_shields", 2),
+  slowMos: Store.getInt("bl_slowmos", 2),
+  skips: Store.getInt("bl_skips", 1),
+  soundOn: Store.get("bl_sound", "true") !== "false",
+  musicOn: Store.get("bl_music", "true") !== "false",
+  hapticOn: Store.get("bl_haptic", "true") !== "false",
+  colorblind: Store.get("bl_colorblind", "false") === "true",
+  reducedMotion: Store.get("bl_reduced_motion", "false") === "true",
+  tutorialDone: Store.get("bl_tut_done", "false") === "true",
+  selectedTheme: Store.getInt("bl_theme", 0),
+  unlockedThemes: Store.getJson("bl_unlocked_themes", [0]),
+  selectedTrail: Store.getInt("bl_trail", 0),
+  unlockedTrails: Store.getJson("bl_unlocked_trails", [0]),
+  selectedMode: Store.get("bl_mode", "CLASSIC"),
+  playerTag: sanitizeTag(Store.get("bl_player_tag", "YOU")),
+  ghostPref: Store.get("bl_ghost_pref", "RIVAL"),
+  ghostWins: Store.getInt("bl_ghost_wins", 0),
+  challengesCleared: Store.getInt("bl_ch_cleared", 0),
+  playClicks: Store.getInt("bl_play_clicks", 0),
+  bestScore: Store.getInt("bl_best_record", 0),
+  personalGhost: Store.getJson("bl_personal_ghost", null),
+  friendGhost: Store.getJson("bl_friend_ghost", null),
+  lastRunGhost: Store.getJson("bl_last_ghost", null),
+  loginDay: Store.getInt("bl_login_day", 0),
+  lastClaimDate: Store.get("bl_daily_claim_date", ""),
+  unlockedTrophies: Store.getJson("bl_trophies", []),
+  seasonXp: Store.getInt("bl_season_xp", 0),
+  seasonPassOwned: Store.get("bl_season_pro", "false") === "true",
+  seasonClaimedFree: Store.getJson("bl_sc_free", []),
+  seasonClaimedPro: Store.getJson("bl_sc_pro", []),
+  perks: Object.assign({ magnet: 0, grace: 0, xp: 0 }, Store.getJson("bl_perks", {})),
+  stats: Object.assign({}, DEFAULT_STATS, Store.getJson("bl_stats", {})),
+  board: Store.getJson("bl_leaderboard", { CLASSIC: [], BLITZ: [], ZEN: [], DAILY: [] }),
+  pendingSync: Store.getJson("bl_sync_queue", []),
+  lastInterstitialAt: Store.getInt("bl_last_inter_at", 0),
+  matchCount: 0,
+  adCallback: null,
+  adBusy: false,
+
+  save: function() {
+    Store.set("bl_coins", this.coins);
+    Store.set("bl_no_ads", this.hasNoAds);
+    Store.set("bl_shields", this.shields);
+    Store.set("bl_slowmos", this.slowMos);
+    Store.set("bl_skips", this.skips);
+    Store.set("bl_sound", this.soundOn);
+    Store.set("bl_music", this.musicOn);
+    Store.set("bl_haptic", this.hapticOn);
+    Store.set("bl_colorblind", this.colorblind);
+    Store.set("bl_reduced_motion", this.reducedMotion);
+    Store.set("bl_tut_done", this.tutorialDone);
+    Store.set("bl_theme", this.selectedTheme);
+    Store.set("bl_unlocked_themes", JSON.stringify(this.unlockedThemes));
+    Store.set("bl_trail", this.selectedTrail);
+    Store.set("bl_unlocked_trails", JSON.stringify(this.unlockedTrails));
+    Store.set("bl_mode", this.selectedMode);
+    Store.set("bl_player_tag", this.playerTag);
+    Store.set("bl_ghost_pref", this.ghostPref);
+    Store.set("bl_ghost_wins", this.ghostWins);
+    Store.set("bl_ch_cleared", this.challengesCleared);
+    Store.set("bl_play_clicks", this.playClicks);
+    Store.set("bl_best_record", this.bestScore);
+    Store.set("bl_login_day", this.loginDay);
+    Store.set("bl_daily_claim_date", this.lastClaimDate);
+    Store.set("bl_trophies", JSON.stringify(this.unlockedTrophies));
+    Store.set("bl_season_xp", this.seasonXp);
+    Store.set("bl_season_pro", this.seasonPassOwned);
+    Store.set("bl_sc_free", JSON.stringify(this.seasonClaimedFree));
+    Store.set("bl_sc_pro", JSON.stringify(this.seasonClaimedPro));
+    Store.set("bl_perks", JSON.stringify(this.perks));
+    Store.set("bl_stats", JSON.stringify(this.stats));
+    Store.set("bl_leaderboard", JSON.stringify(this.board));
+    Store.set("bl_sync_queue", JSON.stringify(this.pendingSync.slice(-25)));
+    Store.set("bl_last_inter_at", this.lastInterstitialAt);
+    if (this.personalGhost) Store.set("bl_personal_ghost", JSON.stringify(this.personalGhost));
+    if (this.friendGhost) Store.set("bl_friend_ghost", JSON.stringify(this.friendGhost));
+    if (this.lastRunGhost) Store.set("bl_last_ghost", JSON.stringify(this.lastRunGhost));
+  },
+
+  addCoins: function(amount, silent) {
+    if (amount <= 0) return;
+    this.coins += amount;
+    this.stats.totalCoinsEarned += amount;
+    this.save();
+    if (!silent) sfxCoin();
+  },
+
+  spendCoins: function(amount) {
+    if (this.coins >= amount) {
+      this.coins -= amount;
+      this.save();
+      return true;
+    }
+    return false;
+  },
+
+  recordScore: function(modeKey, val) {
+    if (val <= 0) return;
+    if (!this.board || typeof this.board !== "object") {
+      this.board = { CLASSIC: [], BLITZ: [], ZEN: [], DAILY: [] };
+    }
+    if (!Array.isArray(this.board[modeKey])) this.board[modeKey] = [];
+    this.board[modeKey].push({
+      tag: this.playerTag,
+      score: val,
+      date: getTodayKey().slice(5)
+    });
+    this.board[modeKey].sort(function(a, b) { return b.score - a.score; });
+    this.board[modeKey] = this.board[modeKey].slice(0, 10);
+    this.save();
+  },
+
+  hasNativeRewarded: function() {
+    if (!APP_CONFIG.adsEnabled) return false;
+    return Boolean(
+      (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob && window.Capacitor.Plugins.AdMob.showRewardVideoAd) ||
+      (window.AndroidBridge && window.AndroidBridge.showRewardedAd)
+    );
+  },
+
+  hasNativeIAP: function() {
+    if (!APP_CONFIG.iapEnabled || this.hasNoAds) return false;
+    return Boolean(
+      (window.AndroidBridge && window.AndroidBridge.purchaseRemoveAds) ||
+      (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PlayBilling)
+    );
+  },
+
+  showRewarded: function(placement, onComplete) {
+    if (this.adBusy || !this.hasNativeRewarded()) {
+      showToast("Reward video not available right now", "#94a3b8");
+      return;
+    }
+    this.adBusy = true;
+    this.adCallback = onComplete;
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) {
+      window.Capacitor.Plugins.AdMob.showRewardVideoAd()
+        .then(function() { window.onNativeRewardEarned(); })
+        .catch(function() { window.onNativeAdFailed(); });
+      return;
+    }
+    if (window.AndroidBridge && window.AndroidBridge.showRewardedAd) {
+      window.AndroidBridge.showRewardedAd(placement);
+    }
+  },
+
+  showInterstitial: function() {
+    if (!APP_CONFIG.adsEnabled || this.hasNoAds) return;
+    this.matchCount++;
+    const every = Math.max(1, APP_CONFIG.interstitialEvery || 3);
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (this.matchCount % every !== 0) return;
+    if (nowSec - this.lastInterstitialAt < (APP_CONFIG.interstitialCooldownSec || 60)) return;
+    this.lastInterstitialAt = nowSec;
+    this.save();
+    trackEvent("interstitial_show", { match: this.matchCount });
+    if (window.AndroidBridge && window.AndroidBridge.showInterstitialAd) {
+      window.AndroidBridge.showInterstitialAd();
+    } else if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob && window.Capacitor.Plugins.AdMob.showInterstitial) {
+      window.Capacitor.Plugins.AdMob.showInterstitial().catch(function() {});
+    }
+  },
+
+  setBannerVisible: function(show) {
+    if (!APP_CONFIG.adsEnabled || this.hasNoAds) show = false;
+    if (window.AndroidBridge && window.AndroidBridge.setBannerVisible) {
+      window.AndroidBridge.setBannerVisible(Boolean(show));
+    }
+  },
+
+  purchaseProduct: function(sku) {
+    if (!this.hasNativeIAP() || !APP_CONFIG.skuCatalog[sku]) return;
+    trackEvent("iap_start", { sku: sku });
+    if (window.AndroidBridge && window.AndroidBridge.purchaseProduct) {
+      window.AndroidBridge.purchaseProduct(sku);
+    } else if (sku === "remove_ads" && window.AndroidBridge && window.AndroidBridge.purchaseRemoveAds) {
+      window.AndroidBridge.purchaseRemoveAds();
+    } else if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PlayBilling) {
+      window.Capacitor.Plugins.PlayBilling.purchase({ productId: sku })
+        .then(function() { window.onNativePurchaseSuccess(sku); })
+        .catch(function() { showToast("Purchase cancelled", "#94a3b8"); });
+    }
+  },
+
+  restorePurchases: function() {
+    if (!this.hasNativeIAP()) { showToast("Offline build - no store purchases", "#94a3b8"); return; }
+    if (window.AndroidBridge && window.AndroidBridge.restorePurchases) {
+      window.AndroidBridge.restorePurchases();
+    } else if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PlayBilling && window.Capacitor.Plugins.PlayBilling.restore) {
+      window.Capacitor.Plugins.PlayBilling.restore().catch(function() {});
+    }
+  },
+
+  buyRemoveAds: function() {
+    this.purchaseProduct("remove_ads");
+  }
+};
+
+window.onNativeRewardEarned = function() {
+  Player.adBusy = false;
+  if (typeof Player.adCallback === "function") {
+    const cb = Player.adCallback;
+    Player.adCallback = null;
+    cb();
+  }
+};
+window.onNativeAdFailed = function() {
+  Player.adBusy = false;
+  Player.adCallback = null;
+  showToast("Ad could not load. Try again later.", "#f43f5e");
+};
+window.onNativePurchaseSuccess = function(productId) {
+  const item = APP_CONFIG.skuCatalog[productId];
+  if (!item) return;
+  if (productId === "remove_ads") {
+    Player.hasNoAds = true;
+    Player.setBannerVisible(false);
+    showToast("Ads removed! Thank you!", "#10b981");
+  } else if (productId === "season_pass") {
+    Player.seasonPassOwned = true;
+    showToast("Season PRO unlocked!", "#facc15");
+  } else {
+    if (item.coins) Player.addCoins(item.coins, true);
+    if (item.shields) Player.shields += item.shields;
+    if (item.slows) Player.slowMos += item.slows;
+    if (item.skips) Player.skips += item.skips;
+    showToast("Bundle unlocked!", "#10b981");
+  }
+  Player.save();
+  trackEvent("iap_success", { sku: productId });
+};
+
+// Normalize loaded arrays safely
+if (!Array.isArray(Player.unlockedThemes) || Player.unlockedThemes.indexOf(0) === -1) Player.unlockedThemes = [0];
+if (!Array.isArray(Player.unlockedTrails) || Player.unlockedTrails.indexOf(0) === -1) Player.unlockedTrails = [0];
+if (!Array.isArray(Player.unlockedTrophies)) Player.unlockedTrophies = [];
+if (["CLASSIC", "BLITZ", "ZEN", "DAILY"].indexOf(Player.selectedMode) === -1) Player.selectedMode = "CLASSIC";
+
+// Reset Daily best if date changed
+if (Player.stats.bestDailyDate !== getTodayKey()) {
+  Player.stats.bestDaily = 0;
+  Player.stats.bestDailyDate = getTodayKey();
+}
+
+if (!Array.isArray(Player.seasonClaimedFree)) Player.seasonClaimedFree = [];
+if (!Array.isArray(Player.seasonClaimedPro)) Player.seasonClaimedPro = [];
+if (!Array.isArray(Player.pendingSync)) Player.pendingSync = [];
+if (!Player.perks || typeof Player.perks !== "object") Player.perks = { magnet: 0, grace: 0, xp: 0 };
+
+// =================================================================
+// 4B. POST-VIRAL LIVEOPS, CLOUD BRIDGE, TELEMETRY & BACKUP ENGINE
+// =================================================================
+const Telemetry = {
+  queue: Store.getJson("bl_events", []),
+  maxEvents: 100
+};
+
+function trackEvent(name, props) {
+  const evt = { e: name, t: Date.now(), p: props || {}, v: APP_CONFIG.version };
+  if (window.GameAnalyticsSink && typeof window.GameAnalyticsSink === "function") {
+    try { window.GameAnalyticsSink(evt); } catch (err) {}
+  }
+  if (APP_CONFIG.analyticsEnabled) {
+    Telemetry.queue.push(evt);
+    if (Telemetry.queue.length > Telemetry.maxEvents) {
+      Telemetry.queue = Telemetry.queue.slice(-Telemetry.maxEvents);
+    }
+    Store.set("bl_events", JSON.stringify(Telemetry.queue));
+  }
+}
+
+function buildSaveSnapshot() {
+  return {
+    fmt: "BLSV1",
+    ver: APP_CONFIG.version,
+    ts: Date.now(),
+    tag: Player.playerTag,
+    coins: Player.coins,
+    best: Player.bestScore,
+    shields: Player.shields,
+    slowMos: Player.slowMos,
+    skips: Player.skips,
+    themes: Player.unlockedThemes,
+    selTheme: Player.selectedTheme,
+    trails: Player.unlockedTrails,
+    selTrail: Player.selectedTrail,
+    trophies: Player.unlockedTrophies,
+    sXp: Player.seasonXp,
+    sPro: Player.seasonPassOwned,
+    sFree: Player.seasonClaimedFree,
+    sPrC: Player.seasonClaimedPro,
+    perks: Player.perks,
+    gWins: Player.ghostWins,
+    dares: Player.challengesCleared,
+    lDay: Player.loginDay,
+    stats: Player.stats
+  };
+}
+
+function applySaveSnapshot(snap) {
+  if (!snap || snap.fmt !== "BLSV1") return false;
+  if (typeof snap.tag === "string") Player.playerTag = sanitizeTag(snap.tag);
+  if (typeof snap.coins === "number") Player.coins = Math.max(0, Math.round(snap.coins));
+  if (typeof snap.best === "number") Player.bestScore = Math.max(Player.bestScore, Math.round(snap.best));
+  if (typeof snap.shields === "number") Player.shields = Math.max(0, Math.round(snap.shields));
+  if (typeof snap.slowMos === "number") Player.slowMos = Math.max(0, Math.round(snap.slowMos));
+  if (typeof snap.skips === "number") Player.skips = Math.max(0, Math.round(snap.skips));
+  if (Array.isArray(snap.themes) && snap.themes.length) Player.unlockedThemes = snap.themes;
+  if (typeof snap.selTheme === "number") Player.selectedTheme = snap.selTheme;
+  if (Array.isArray(snap.trails) && snap.trails.length) Player.unlockedTrails = snap.trails;
+  if (typeof snap.selTrail === "number") Player.selectedTrail = snap.selTrail;
+  if (Array.isArray(snap.trophies)) Player.unlockedTrophies = snap.trophies;
+  if (typeof snap.sXp === "number") Player.seasonXp = Math.max(0, Math.round(snap.sXp));
+  if (typeof snap.sPro === "boolean") Player.seasonPassOwned = Player.seasonPassOwned || snap.sPro;
+  if (Array.isArray(snap.sFree)) Player.seasonClaimedFree = snap.sFree;
+  if (Array.isArray(snap.sPrC)) Player.seasonClaimedPro = snap.sPrC;
+  if (snap.perks && typeof snap.perks === "object") Player.perks = Object.assign({ magnet: 0, grace: 0, xp: 0 }, snap.perks);
+  if (typeof snap.gWins === "number") Player.ghostWins = Math.max(Player.ghostWins, Math.round(snap.gWins));
+  if (typeof snap.dares === "number") Player.challengesCleared = Math.max(Player.challengesCleared, Math.round(snap.dares));
+  if (typeof snap.lDay === "number") Player.loginDay = Math.max(Player.loginDay, Math.round(snap.lDay));
+  if (snap.stats && typeof snap.stats === "object") Player.stats = Object.assign({}, DEFAULT_STATS, snap.stats);
+  Player.save();
+  return true;
+}
+
+function exportSaveCode() {
+  try {
+    return "BLSV1-" + toBase64Url(JSON.stringify(buildSaveSnapshot()));
+  } catch (e) {
+    return "";
+  }
+}
+
+function importSaveCode(raw) {
+  try {
+    let text = String(raw || "").trim();
+    const pos = text.indexOf("BLSV1-");
+    if (pos === -1) return false;
+    text = text.slice(pos + 6).split(/\s/)[0];
+    const snap = JSON.parse(fromBase64Url(text));
+    return applySaveSnapshot(snap);
+  } catch (e) {
+    return false;
+  }
+}
+
+let remoteLeaderboardCache = null;
+const GamePlatform = {
+  applyRemoteConfig: function(cfg) {
+    if (!cfg || typeof cfg !== "object") return;
+    const allowed = [
+      "reviveCoinCost", "shieldCost", "slowCost", "skipCost", "bundleCost",
+      "questRewardCoins", "ghostWinBonus", "blitzDurationSec", "blitzPenaltySec",
+      "interstitialEvery", "interstitialCooldownSec", "eventBanner", "seasonName"
+    ];
+    for (let i = 0; i < allowed.length; i++) {
+      const k = allowed[i];
+      if (cfg[k] !== undefined && typeof cfg[k] === typeof APP_CONFIG[k]) {
+        APP_CONFIG[k] = cfg[k];
+      }
+    }
+    Store.set("bl_remote_cfg", JSON.stringify(cfg));
+  },
+  queueScoreSync: function(modeKey, val) {
+    const entry = { mode: modeKey, score: val, tag: Player.playerTag, ts: Date.now() };
+    if (APP_CONFIG.cloudEnabled && window.GameCloudBridge && typeof window.GameCloudBridge.submitScore === "function") {
+      try {
+        window.GameCloudBridge.submitScore(modeKey, val, entry);
+        return;
+      } catch (e) {}
+    }
+    Player.pendingSync.push(entry);
+    if (Player.pendingSync.length > 25) Player.pendingSync = Player.pendingSync.slice(-25);
+  },
+  syncNow: function() {
+    if (!APP_CONFIG.cloudEnabled || !window.GameCloudBridge) {
+      showToast("Offline mode - use Export Save to back up", "#94a3b8");
+      return;
+    }
+    try {
+      if (window.GameCloudBridge.saveProfile) window.GameCloudBridge.saveProfile(buildSaveSnapshot());
+      if (window.GameCloudBridge.submitScore && Player.pendingSync.length > 0) {
+        const copy = Player.pendingSync.slice();
+        Player.pendingSync = [];
+        for (let i = 0; i < copy.length; i++) {
+          window.GameCloudBridge.submitScore(copy[i].mode, copy[i].score, copy[i]);
+        }
+        Player.save();
+      }
+      if (window.GameCloudBridge.fetchLeaderboard) {
+        Promise.resolve(window.GameCloudBridge.fetchLeaderboard(rankMode)).then(function(rows) {
+          if (Array.isArray(rows) && rows.length > 0) remoteLeaderboardCache = rows.slice(0, 10);
+        }).catch(function() {});
+      }
+      showToast("Cloud sync requested!", "#10b981");
+    } catch (e) {
+      showToast("Cloud sync unavailable", "#f43f5e");
+    }
+  }
+};
+
+// Restore cached remote config if present
+try {
+  const cachedCfg = Store.getJson("bl_remote_cfg", null);
+  if (cachedCfg) GamePlatform.applyRemoteConfig(cachedCfg);
+} catch (e) {}
+
+// Global plug-in expansion API for post-viral updates (DLC / Events / Remote JSON)
+window.APP_CONFIG = APP_CONFIG;
+window.GamePlatform = GamePlatform;
+window.GameContentAPI = {
+  addTheme: function(obj) { if (obj && obj.name && obj.bg) THEMES.push(obj); },
+  addTrail: function(obj) { if (obj && obj.name && obj.mode) TRAILS.push(obj); },
+  setEventBanner: function(txt) { APP_CONFIG.eventBanner = String(txt || ""); },
+  grantSeasonPro: function() { Player.seasonPassOwned = true; Player.save(); }
+};
+
+// =================================================================
+// 4C. DAILY ROTATING MODIFIER (Live-service feel, 100% offline)
+// =================================================================
+const DAILY_MODIFIERS = [
+  { id: "COIN_RUSH",   name: "COIN RUSH",   desc: "+40% coins in all runs",          col: "#facc15" },
+  { id: "RED_STORM",   name: "RED STORM",   desc: "More RED traps | +50% Season XP", col: "#f43f5e" },
+  { id: "GRACE_WAVE",  name: "GRACE WAVE",  desc: "+20% extra card timer",           col: "#22d3ee" },
+  { id: "GOLD_FEVER",  name: "GOLD FEVER",  desc: "2x Golden bonus card chance",     col: "#fde047" },
+  { id: "GHOST_BOUNTY",name: "GHOST BOUNTY",desc: "2x coins for beating Ghosts",     col: "#c084fc" },
+  { id: "SHIELD_START",name: "SHIELD START",desc: "Free starting Shield in Classic", col: "#34d399" }
+];
+
+function getDailyModifier() {
+  const key = getTodayKey().replace(/-/g, "");
+  const idx = (parseInt(key, 10) * 13) % DAILY_MODIFIERS.length;
+  return DAILY_MODIFIERS[idx];
+}
+
+// =================================================================
+// 4D. 28-DAY SEASON PASS (12 Tiers: Free Live + Pro Pre-Wired)
+// =================================================================
+const SEASON_TIERS = [
+  { t: 1,  xp: 60,   free: { coins: 40 },              pro: { coins: 100 },             label: "40 C" },
+  { t: 2,  xp: 140,  free: { shield: 1 },              pro: { shields: 2 },             label: "1 SHD" },
+  { t: 3,  xp: 240,  free: { coins: 75 },              pro: { coins: 150 },             label: "75 C" },
+  { t: 4,  xp: 360,  free: { slow: 1 },                pro: { slows: 2 },               label: "1 SLW" },
+  { t: 5,  xp: 500,  free: { coins: 100 },             pro: { coins: 220 },             label: "100 C" },
+  { t: 6,  xp: 660,  free: { skip: 1 },                pro: { skips: 2 },               label: "1 SKP" },
+  { t: 7,  xp: 840,  free: { coins: 140 },             pro: { coins: 300 },             label: "140 C" },
+  { t: 8,  xp: 1040, free: { shield: 1, slow: 1 },     pro: { shields: 2, slows: 2 },   label: "KIT" },
+  { t: 9,  xp: 1260, free: { coins: 180 },             pro: { coins: 350 },             label: "180 C" },
+  { t: 10, xp: 1500, free: { skip: 2 },                pro: { coins: 400 },             label: "2 SKP" },
+  { t: 11, xp: 1760, free: { coins: 250 },             pro: { shields: 2, skips: 2 },   label: "250 C" },
+  { t: 12, xp: 2050, free: { coins: 400, shield: 2 },  pro: { coins: 800, skips: 3 },   label: "APEX S1" }
+];
+
+function getSeasonTier() {
+  let reached = 0;
+  for (let i = 0; i < SEASON_TIERS.length; i++) {
+    if (Player.seasonXp >= SEASON_TIERS[i].xp) reached = SEASON_TIERS[i].t;
+  }
+  return reached;
+}
+
+function getSeasonDaysLeft() {
+  const start = Date.parse(APP_CONFIG.seasonStartDate + "T00:00:00Z");
+  if (isNaN(start)) return APP_CONFIG.seasonDays;
+  const elapsed = Math.floor((Date.now() - start) / 86400000);
+  const rem = APP_CONFIG.seasonDays - (elapsed % APP_CONFIG.seasonDays);
+  return clamp(rem, 1, APP_CONFIG.seasonDays);
+}
+
+function hasClaimableSeasonReward() {
+  const cur = getSeasonTier();
+  for (let i = 0; i < SEASON_TIERS.length; i++) {
+    const tr = SEASON_TIERS[i];
+    if (tr.t <= cur && Player.seasonClaimedFree.indexOf(tr.t) === -1) return true;
+    if (tr.t <= cur && Player.seasonPassOwned && Player.seasonClaimedPro.indexOf(tr.t) === -1) return true;
+  }
+  return false;
+}
+
+function grantBundleObj(b) {
+  if (!b) return;
+  if (b.coins) Player.addCoins(b.coins, true);
+  if (b.shield) Player.shields += b.shield;
+  if (b.shields) Player.shields += b.shields;
+  if (b.slow) Player.slowMos += b.slow;
+  if (b.slows) Player.slowMos += b.slows;
+  if (b.skip) Player.skips += b.skip;
+  if (b.skips) Player.skips += b.skips;
+}
+
+function addSeasonXp(baseXp) {
+  if (baseXp <= 0) return 0;
+  const mod = getDailyModifier();
+  const mult = (1 + (Player.perks.xp || 0) * 0.15) * (mod.id === "RED_STORM" ? 1.5 : 1.0);
+  const gained = Math.max(5, Math.round(baseXp * mult));
+  const oldTier = getSeasonTier();
+  Player.seasonXp += gained;
+  const newTier = getSeasonTier();
+  if (newTier > oldTier) {
+    sfxFanfare();
+    showToast("SEASON TIER " + newTier + " UNLOCKED!", "#facc15");
+    trackEvent("season_tier_up", { tier: newTier });
+  }
+  return gained;
+}
+
+// =================================================================
+// 4E. PERMANENT REFLEX PERKS (RPG Depth inside Shop)
+// =================================================================
+const PERKS = [
+  { key: "magnet", name: "COIN MAGNET", desc: "+10% coins earned per level", maxLv: 5, baseCost: 120, step: 90, col: "#facc15" },
+  { key: "grace",  name: "GRACE TIME",  desc: "+40ms card timer per level",  maxLv: 5, baseCost: 140, step: 110, col: "#22d3ee" },
+  { key: "xp",     name: "XP SURGE",    desc: "+15% Season XP per level",    maxLv: 5, baseCost: 100, step: 80, col: "#c084fc" }
+];
+
+function getPerkCost(pDef, lv) {
+  return pDef.baseCost + lv * pDef.step;
+}
+
+// Offline Rival Ladder (used when cloudEnabled is false; replaced by CloudBridge live scores when online)
+function getRivalLadderRows(modeKey) {
+  if (Array.isArray(remoteLeaderboardCache) && remoteLeaderboardCache.length > 0 && APP_CONFIG.cloudEnabled) {
+    return remoteLeaderboardCache;
+  }
+  const base = modeKey === "BLITZ" ? 38 : (modeKey === "ZEN" ? 50 : 42);
+  const names = ["APEX_KAI", "NOVA_99", "VOLT_X", "SHADOW", "PIXEL_Z", "ECHO_7", "SPARK", "BLITZ_R", "LYRA"];
+  const rows = [];
+  for (let i = 0; i < names.length; i++) {
+    rows.push({ tag: names[i], score: Math.max(4, base - i * 4), isBot: true });
+  }
+  const myBest = modeKey === "BLITZ" ? Player.stats.bestBlitz : (modeKey === "ZEN" ? Player.stats.bestZen : (modeKey === "DAILY" ? Player.stats.bestDaily : Player.bestScore));
+  if (myBest > 0) rows.push({ tag: Player.playerTag + " (YOU)", score: myBest, isMe: true });
+  rows.sort(function(a, b) { return b.score - a.score; });
+  return rows.slice(0, 10);
+}
+
+// =================================================================
+// 5. 7-DAY LOGIN STREAK, QUESTS & 12 TROPHIES
+// =================================================================
+const DAILY_REWARDS = [
+  { day: 1, coins: 50, label: "50 C" },
+  { day: 2, coins: 75, label: "75 C" },
+  { day: 3, coins: 100, label: "100 C" },
+  { day: 4, coins: 125, label: "125 C" },
+  { day: 5, coins: 150, label: "150 C" },
+  { day: 6, coins: 200, label: "200 C" },
+  { day: 7, coins: 350, label: "350C+KIT", kit: true }
+];
+
+function canClaimDailyLogin() {
+  return Player.lastClaimDate !== getTodayKey();
+}
+
+function getNextLoginDay() {
+  if (!Player.lastClaimDate) return 1;
+  if (Player.lastClaimDate === getYesterdayKey()) {
+    return (Player.loginDay % 7) + 1;
+  }
+  return 1;
+}
+
+function claimDailyLogin() {
+  if (!canClaimDailyLogin()) {
+    showToast("Already claimed today!", "#94a3b8");
+    return false;
+  }
+  const dayNum = getNextLoginDay();
+  const rw = DAILY_REWARDS[dayNum - 1];
+  Player.loginDay = dayNum;
+  Player.lastClaimDate = getTodayKey();
+  if (dayNum > Player.stats.longestLoginStreak) Player.stats.longestLoginStreak = dayNum;
+  Player.addCoins(rw.coins, true);
+  if (rw.kit) {
+    Player.shields += 1;
+    Player.slowMos += 1;
+    Player.skips += 1;
+  }
+  Player.save();
+  sfxFanfare();
+  triggerHaptic("fever");
+  spawnBurst(width / 2, height * 0.45, "#facc15", 24);
+  showToast("Day " + dayNum + " bonus: +" + rw.coins + " C" + (rw.kit ? " + Booster Kit!" : "!"), "#facc15");
+  checkTrophies();
+  return true;
+}
+
+const Quests = {
+  date: Store.get("bl_quest_date", ""),
+  playCount: Store.getInt("bl_q_play", 0),
+  ghostWinsToday: Store.getInt("bl_q_ghost", 0),
+  bestStreakToday: Store.getInt("bl_q_streak_best", 0),
+  claimed: Store.get("bl_q_claimed", "false") === "true",
+
+  init: function() {
+    const today = getTodayKey();
+    if (this.date !== today) {
+      this.date = today;
+      this.playCount = 0;
+      this.ghostWinsToday = 0;
+      this.bestStreakToday = 0;
+      this.claimed = false;
+      this.save();
+    }
+  },
+  save: function() {
+    Store.set("bl_quest_date", this.date);
+    Store.set("bl_q_play", this.playCount);
+    Store.set("bl_q_ghost", this.ghostWinsToday);
+    Store.set("bl_q_streak_best", this.bestStreakToday);
+    Store.set("bl_q_claimed", this.claimed);
+  },
+  isAllDone: function() {
+    return this.playCount >= 3 && this.ghostWinsToday >= 1 && this.bestStreakToday >= 8;
+  },
+  hasClaimable: function() {
+    return this.isAllDone() && !this.claimed;
+  }
+};
+Quests.init();
+
+const TROPHIES = [
+  { id: "first_run", name: "FIRST SPARK", desc: "Complete 1 match", reward: 25,
+    prog: function() { return [Player.stats.totalRuns, 1]; } },
+  { id: "streak_10", name: "WARM HAND", desc: "Reach streak 10", reward: 40,
+    prog: function() { return [Player.stats.bestStreakEver, 10]; } },
+  { id: "streak_25", name: "UNSTOPPABLE", desc: "Reach streak 25", reward: 100,
+    prog: function() { return [Player.stats.bestStreakEver, 25]; } },
+  { id: "ghost_1", name: "GHOST BUSTER", desc: "Beat 1 Ghost", reward: 40,
+    prog: function() { return [Player.ghostWins, 1]; } },
+  { id: "ghost_10", name: "RIVAL CRUSHER", desc: "Beat 10 Ghosts", reward: 120,
+    prog: function() { return [Player.ghostWins, 10]; } },
+  { id: "dares_5", name: "DAREDEVIL", desc: "Clear 5 challenges", reward: 60,
+    prog: function() { return [Player.challengesCleared, 5]; } },
+  { id: "red_25", name: "RED MASTER", desc: "Clear 25 RED cards", reward: 50,
+    prog: function() { return [Player.stats.totalRed, 25]; } },
+  { id: "speed_350", name: "SPEED DEMON", desc: "Answer under 350ms", reward: 60,
+    prog: function() { return [(Player.stats.fastestMs > 0 && Player.stats.fastestMs <= 350) ? 1 : 0, 1]; } },
+  { id: "blitz_20", name: "BLITZ ACE", desc: "Score 20 in Blitz 60s", reward: 80,
+    prog: function() { return [Player.stats.bestBlitz, 20]; } },
+  { id: "gold_5", name: "GOLDEN TOUCH", desc: "Clear 5 Golden cards", reward: 60,
+    prog: function() { return [Player.stats.totalGolden, 5]; } },
+  { id: "style_icon", name: "STYLE ICON", desc: "Own 2+ themes/trails", reward: 75,
+    prog: function() { return [(Player.unlockedThemes.length - 1) + (Player.unlockedTrails.length - 1), 2]; } },
+  { id: "loyal_3", name: "LOYAL PLAYER", desc: "3-day login streak", reward: 100,
+    prog: function() { return [Player.stats.longestLoginStreak, 3]; } }
+];
+
+function checkTrophies() {
+  for (let i = 0; i < TROPHIES.length; i++) {
+    const tr = TROPHIES[i];
+    if (Player.unlockedTrophies.indexOf(tr.id) !== -1) continue;
+    const p = tr.prog();
+    if (p[0] >= p[1]) {
+      Player.unlockedTrophies.push(tr.id);
+      Player.addCoins(tr.reward, true);
+      sfxFanfare();
+      showToast("TROPHY: " + tr.name + " (+" + tr.reward + " C)", "#facc15");
+    }
+  }
+}
+
+function getLeague(best) {
+  if (best < 7) return { name: "BRONZE LEAGUE", color: "#cd7f32", tier: "B" };
+  if (best < 15) return { name: "SILVER LEAGUE", color: "#cbd5e1", tier: "S" };
+  if (best < 25) return { name: "GOLD LEAGUE", color: "#facc15", tier: "G" };
+  if (best < 36) return { name: "DIAMOND LEAGUE", color: "#38bdf8", tier: "D" };
+  return { name: "MASTER LEAGUE", color: "#c084fc", tier: "M" };
+}
+
+function getRank(s) {
+  if (s <= 3) return { title: "WARM-UP MODE", tier: "SPARK", color: "#94a3b8" };
+  if (s <= 8) return { title: "TUNING IN", tier: "PULSE", color: "#38bdf8" };
+  if (s <= 16) return { title: "SHARP MIND", tier: "BLITZ", color: "#34d399" };
+  if (s <= 26) return { title: "REFLEX ACE", tier: "APEX", color: "#c084fc" };
+  return { title: "CYBER LEGEND", tier: "MAX", color: "#facc15" };
+}
+
+function getZone(sc) {
+  if (sc >= 45) return { idx: 3, name: "OVERDRIVE", color: "#facc15", bass: 110 };
+  if (sc >= 25) return { idx: 2, name: "HYPER", color: "#f43f5e", bass: 98 };
+  if (sc >= 10) return { idx: 1, name: "TURBO", color: "#c084fc", bass: 82 };
+  return { idx: 0, name: "CALM", color: "#38bdf8", bass: 65.41 };
+}
+
+function getMultiplier(st) {
+  if (st >= 20) return { mult: 4, label: "OVERDRIVE x4", color: "#facc15", next: 20, base: 20 };
+  if (st >= 10) return { mult: 3, label: "BLAZE x3", color: "#fb7185", next: 20, base: 10 };
+  if (st >= 5) return { mult: 2, label: "FEVER x2", color: "#34d399", next: 10, base: 5 };
+  return { mult: 1, label: "x1", color: "#94a3b8", next: 5, base: 0 };
+}
+
+// Playful, friendly banter (no personal attacks)
+const BANTER = {
+  intro: [
+    "Fresh dare. Thumbs ready?",
+    "Let's see if you blink first!",
+    "Ghost says this one is spicy.",
+    "No pressure... okay, a little!",
+    "New challenge unlocked. Go!"
+  ],
+  leadGain: ["Whoa, ok ok!", "Ghost is sweating!", "Look at that pace!", "Speed mode ON!"],
+  ghostLead: ["Ghost says: catch me!", "Tick tock, sprint!", "Ghost took the lead!", "Step on the gas!"],
+  clutch: ["CLUTCH SAVE!", "Just in time!", "So close!", "Smooth rescue!"],
+  fail1: [
+    "Warm-up round, right? Rematch!",
+    "Sneaky arrow! Run it back?",
+    "That swipe had a plot twist.",
+    "Test click? Okay, real run now!"
+  ],
+  fail2: [
+    "Twice? Ghost is giggling softly.",
+    "Thumbs buffering... try number 3!",
+    "Red cards playing hide and seek.",
+    "Plot twist: next try is yours!"
+  ],
+  fail3: [
+    "Ghost grabbed popcorn for next try.",
+    "Comeback arc starts right now!",
+    "Still fun watching you cook. Again?",
+    "Arrow sneezed and fooled you!"
+  ],
+  win1: [
+    "First try! Ghost left the chat.",
+    "Too clean! Ready for a harder one?",
+    "Instant W! Ghost wants a rematch."
+  ],
+  win2: [
+    "Warm-up paid off! Crisp comeback!",
+    "Ghost thought you'd skip. Big W!",
+    "Couple tries, still a solid W!"
+  ],
+  win3: [
+    "FINALLY! That comeback hits hard!",
+    "Persistence unlocked! Ghost bowed out.",
+    "Never doubted you (maybe 5%). GG!"
+  ],
+  zenEnd: [
+    "Nice calm session. Reflexes sharper!",
+    "Smooth practice! Ready for Classic?",
+    "Good flow! Come back anytime."
+  ],
+  blitzEnd: [
+    "60 seconds flew by! Beat that pace?",
+    "Buzzer hit! Speed keeps climbing!",
+    "Sprint complete! One more blitz?"
+  ]
+};
+
+// =================================================================
+// 6. THEMES & SWIPE TRAILS
+// =================================================================
+const THEMES = [
+  { name: "NEON CYBER", bg: "#030611", bg2: "#0b1430", cardBg: "rgba(15, 23, 42, 0.92)", accent: "#38bdf8", ghost: "#c084fc", green: "#10b981", red: "#f43f5e", price: 0 },
+  { name: "SUNSET GLOW", bg: "#120612", bg2: "#2c0f24", cardBg: "rgba(35, 12, 33, 0.92)", accent: "#fb7185", ghost: "#facc15", green: "#34d399", red: "#f97316", price: 250 },
+  { name: "GOLD ROYAL", bg: "#090803", bg2: "#221a08", cardBg: "rgba(26, 22, 10, 0.94)", accent: "#facc15", ghost: "#38bdf8", green: "#a3e635", red: "#ef4444", price: 500 },
+  { name: "ARCTIC PULSE", bg: "#020b14", bg2: "#07283c", cardBg: "rgba(8, 30, 46, 0.92)", accent: "#22d3ee", ghost: "#a78bfa", green: "#2dd4bf", red: "#fb7185", price: 800 },
+  { name: "SYNTHWAVE", bg: "#0e0320", bg2: "#290844", cardBg: "rgba(28, 10, 48, 0.92)", accent: "#e879f9", ghost: "#22d3ee", green: "#4ade80", red: "#fb7185", price: 1100 },
+  { name: "EMERALD VOID", bg: "#020d0a", bg2: "#072920", cardBg: "rgba(6, 30, 24, 0.92)", accent: "#34d399", ghost: "#facc15", green: "#10b981", red: "#f43f5e", price: 1500 }
+];
+
+const TRAILS = [
+  { name: "LASER", desc: "Clean neon ribbon", price: 0, mode: "SOLID" },
+  { name: "PLASMA", desc: "Wide electric pulse", price: 200, mode: "PLASMA" },
+  { name: "COMET", desc: "Glowing spark tail", price: 400, mode: "COMET" },
+  { name: "PRISM", desc: "Spectrum rainbow arc", price: 750, mode: "PRISM" }
+];
+
+if (Player.selectedTheme < 0 || Player.selectedTheme >= THEMES.length) Player.selectedTheme = 0;
+if (Player.selectedTrail < 0 || Player.selectedTrail >= TRAILS.length) Player.selectedTrail = 0;
+
+function getPalette() {
+  const th = THEMES[Player.selectedTheme];
+  if (Player.colorblind) {
+    return Object.assign({}, th, {
+      green: "#38bdf8",
+      red: "#fb923c",
+      matchLabel: "MATCH [OK]",
+      oppLabel: "OPPOSITE [X]"
+    });
+  }
+  return Object.assign({}, th, {
+    matchLabel: "MATCH THE ARROW",
+    oppLabel: "OPPOSITE OF ARROW"
+  });
+}
+
+// =================================================================
+// 7. PROCEDURAL WEB AUDIO ENGINE (SFX + ADAPTIVE MUSIC PULSE)
+// =================================================================
+let audioCtx = null;
+let bgmTimer = 0;
+let bgmStep = 0;
+
+function initAudio() {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(function() {});
+    }
+  } catch (e) {}
+}
+
+function playTone(freq, type, dur, gainVal, slideTo) {
+  if (!audioCtx || !Player.soundOn) return;
+  try {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (typeof slideTo === "number") osc.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t + dur);
+    g.gain.setValueAtTime(gainVal, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch (e) {}
+}
+
+function playMusicNote(freq, type, dur, gainVal) {
+  if (!audioCtx || !Player.musicOn) return;
+  try {
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(gainVal, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  } catch (e) {}
+}
+
+const BASS_STEPS = [1, 1, 1.189, 1, 1.335, 1.335, 1.189, 1.498];
+function stepAdaptiveMusic(dt, urgent, zoneIdx, isZen) {
+  if (!audioCtx || !Player.musicOn) return;
+  const interval = isZen ? 680 : (urgent ? 220 : Math.max(260, 440 - zoneIdx * 45));
+  bgmTimer += dt;
+  if (bgmTimer < interval) return;
+  bgmTimer = 0;
+
+  if (isZen) {
+    const zenNotes = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25];
+    playMusicNote(zenNotes[bgmStep % zenNotes.length], "sine", 0.55, 0.032);
+    bgmStep++;
+    return;
+  }
+
+  const root = getZone(score).bass;
+  const mult = BASS_STEPS[bgmStep % BASS_STEPS.length];
+  playMusicNote(root * mult, "triangle", 0.14, urgent ? 0.065 : 0.045);
+  if (bgmStep % 2 === 0) {
+    playMusicNote(urgent ? 145 : 75, "sine", 0.07, urgent ? 0.06 : 0.04);
+  }
+  bgmStep++;
+}
+
+function sfxWhoosh() {
+  if (!audioCtx || !Player.soundOn) return;
+  try {
+    const t = audioCtx.currentTime;
+    const len = Math.floor(audioCtx.sampleRate * 0.055);
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    const fil = audioCtx.createBiquadFilter();
+    fil.type = "bandpass";
+    fil.frequency.setValueAtTime(980, t);
+    fil.frequency.exponentialRampToValueAtTime(240, t + 0.055);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.085, t);
+    g.gain.linearRampToValueAtTime(0.001, t + 0.055);
+    src.connect(fil);
+    fil.connect(g);
+    g.connect(audioCtx.destination);
+    src.start(t);
+  } catch (e) {}
+}
+
+const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 1046.5];
+function sfxSuccess(st, isGold) {
+  const note = SCALE[Math.min(Math.max(st - 1, 0), SCALE.length - 1)];
+  playTone(note, "triangle", 0.14, 0.21);
+  if (isGold) {
+    setTimeout(function() { playTone(note * 1.25, "sine", 0.16, 0.14); }, 35);
+    setTimeout(function() { playTone(note * 1.5, "triangle", 0.22, 0.16); }, 75);
+  } else {
+    setTimeout(function() { playTone(note * 1.5, "sine", 0.15, 0.08); }, 35);
+  }
+}
+function sfxGhostTick() { playTone(680, "sine", 0.04, 0.04, 520); }
+function sfxFanfare() {
+  playTone(523.25, "triangle", 0.14, 0.17);
+  setTimeout(function() { playTone(659.25, "triangle", 0.14, 0.19); }, 80);
+  setTimeout(function() { playTone(783.99, "triangle", 0.24, 0.21); }, 160);
+}
+function sfxZoneUp() {
+  playTone(392.0, "triangle", 0.16, 0.19);
+  setTimeout(function() { playTone(523.25, "triangle", 0.16, 0.2); }, 75);
+  setTimeout(function() { playTone(783.99, "sine", 0.28, 0.22); }, 150);
+}
+function sfxFail() {
+  playTone(140, "sawtooth", 0.3, 0.25, 48);
+  setTimeout(function() { playTone(82, "triangle", 0.38, 0.28, 36); }, 60);
+}
+function sfxPenalty() { playTone(190, "sawtooth", 0.18, 0.2, 90); }
+function sfxCoin() {
+  playTone(987.77, "sine", 0.085, 0.15);
+  setTimeout(function() { playTone(1318.51, "triangle", 0.13, 0.17); }, 60);
+}
+function sfxPower() { playTone(440, "triangle", 0.18, 0.2, 880); }
+function sfxTap() { playTone(520, "sine", 0.04, 0.075); }
+
+function triggerHaptic(type) {
+  if (!navigator.vibrate || !Player.hapticOn) return;
+  try {
+    if (type === "light") navigator.vibrate(11);
+    else if (type === "tap") navigator.vibrate(7);
+    else if (type === "fever") navigator.vibrate([14, 16, 14]);
+    else if (type === "fail") navigator.vibrate([45, 28, 75]);
+  } catch (e) {}
+}
+
+// =================================================================
+// 8. CANVAS, DPR, SAFE-AREA & HTML MODALS
+// =================================================================
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+const safeProbe = document.getElementById("safe-probe");
+
+let width = 360, height = 640, dpr = 1;
+let safeTop = 0, safeBottom = 0, safeLeft = 0, safeRight = 0;
+
+function readSafeArea() {
+  try {
+    const cs = window.getComputedStyle(safeProbe);
+    safeTop = parseFloat(cs.paddingTop) || 0;
+    safeBottom = parseFloat(cs.paddingBottom) || 0;
+    safeLeft = parseFloat(cs.paddingLeft) || 0;
+    safeRight = parseFloat(cs.paddingRight) || 0;
+  } catch (e) {
+    safeTop = 0; safeBottom = 0; safeLeft = 0; safeRight = 0;
+  }
+}
+
+function resize() {
+  width = window.innerWidth || 360;
+  height = window.innerHeight || 640;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
+  canvas.style.width = width + "px";
+  canvas.style.height = height + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  readSafeArea();
+}
+window.addEventListener("resize", resize);
+resize();
+
+const inputModal = document.getElementById("input-modal");
+const modalHeading = document.getElementById("modal-heading");
+const modalDesc = document.getElementById("modal-desc");
+const modalInput = document.getElementById("modal-text-input");
+const infoModal = document.getElementById("info-modal");
+const infoHeading = document.getElementById("info-heading");
+const infoBody = document.getElementById("info-body");
+
+let modalOpen = false;
+let modalCallback = null;
+
+function openInputModal(heading, desc, placeholder, defaultVal, onDone) {
+  modalHeading.textContent = heading;
+  modalDesc.textContent = desc;
+  modalInput.placeholder = placeholder || "";
+  modalInput.value = defaultVal || "";
+  modalCallback = onDone;
+  modalOpen = true;
+  inputModal.style.display = "flex";
+  setTimeout(function() { modalInput.focus(); }, 60);
+}
+function closeInputModal() {
+  modalOpen = false;
+  modalCallback = null;
+  inputModal.style.display = "none";
+  modalInput.blur();
+}
+function openInfoModal(heading, htmlText) {
+  infoHeading.textContent = heading;
+  infoBody.textContent = htmlText;
+  modalOpen = true;
+  infoModal.style.display = "flex";
+}
+function closeInfoModal() {
+  modalOpen = false;
+  infoModal.style.display = "none";
+}
+
+document.getElementById("modal-cancel").addEventListener("click", closeInputModal);
+document.getElementById("modal-submit").addEventListener("click", function() {
+  const val = modalInput.value;
+  const cb = modalCallback;
+  closeInputModal();
+  if (typeof cb === "function") cb(val);
+});
+document.getElementById("info-close").addEventListener("click", closeInfoModal);
+modalInput.addEventListener("keydown", function(e) {
+  if (e.key === "Enter") { e.preventDefault(); document.getElementById("modal-submit").click(); }
+  else if (e.key === "Escape") closeInputModal();
+});
+
+// =================================================================
+// 9. DYNAMIC CHALLENGE GENERATOR & GAME STATE
+// =================================================================
+const DIRS = [
+  { name: "UP", angle: -Math.PI / 2, dx: 0, dy: -1 },
+  { name: "RIGHT", angle: 0, dx: 1, dy: 0 },
+  { name: "DOWN", angle: Math.PI / 2, dx: 0, dy: 1 },
+  { name: "LEFT", angle: Math.PI, dx: -1, dy: 0 }
+];
+
+// States: MENU, TUTORIAL, DAILY_CAL, CHALLENGE_INTRO, PLAYING, PAUSED,
+//         GHOST_HUB, SHOP, GOALS, RANK, SETTINGS, REVIVE_MODAL, GAMEOVER
+let gameState = "MENU";
+let stateLockUntil = 0;
+let shopTab = "ITEMS";     // ITEMS, THEMES, TRAILS
+let goalsTab = "QUESTS";   // QUESTS, TROPHIES
+let rankTab = "TOP10";     // TOP10, STATS
+let rankMode = "CLASSIC";  // CLASSIC, BLITZ, ZEN, DAILY
+let resetConfirmUntil = 0;
+
+let tutStep = 0;           // 0 = green match, 1 = red opposite, 2 = bonus finish
+let tutShake = 0;
+
+let currentMode = "CLASSIC";
+let lastChallengeType = "";
+let activeChallenge = null;
+let runRng = makeRng(12345);
+
+let score = 0;
+let streak = 0;
+let bestStreakThisRun = 0;
+let redCleared = 0;
+let goldenCleared = 0;
+let wrongThisRun = 0;
+let usedBoosterThisRun = false;
+let sessionCoins = 0;
+let doubleCoinsClaimed = false;
+let revivedThisMatch = false;
+let sessionXpEarned = 0;
+let isNewBest = false;
+let lastMistakeReason = "WRONG SWIPE";
+let lastZoneIdx = 0;
+
+let matchElapsedMs = 0;
+let cardShownAtMs = 0;
+let runReactionSum = 0;
+let runReactionCount = 0;
+let runFastestMs = 0;
+let blitzTimeLeft = 60.0;
+let blitzFreezeLeft = 0;
+let zenLivesLeft = 3;
+
+let currentSplits = [];
+let ghostProgress = 0;
+let ghostLeadState = 0;
+let ghostBeatenThisRun = false;
+let challengeAwardedThisRun = false;
+let introTimer = 1.65;
+let reactionQuip = { text: "", color: "#38bdf8", timer: 0 };
+let endBanter = "";
+
+let currentPrompt = {
+  isGreen: true, isGolden: false, arrowDir: 1, fakeText: "LEFT", correctDir: 1,
+  maxTime: 1950, timeRemaining: 1950
+};
+
+let cardScale = 0.72, cardTilt = 0, screenShake = 0;
+let flashColor = "", flashAlpha = 0;
+let reviveTimer = 5.0, reviveLast = 0;
+let activeShield = false, activeSlowMo = false, slowMoTurns = 0;
+
+let uiButtons = [], touchTrail = [], particles = [], flyCards = [], rings = [], floatingTexts = [];
+let toast = { text: "", color: "#38bdf8", timer: 0 };
+let ambientDots = [];
+for (let i = 0; i < 30; i++) {
+  ambientDots.push({
+    x: Math.random(), y: Math.random(), r: Math.random() * 2 + 0.7,
+    vx: (Math.random() - 0.5) * 0.00018, vy: (Math.random() - 0.5) * 0.00018,
+    alpha: Math.random() * 0.35 + 0.08
+  });
+}
+
+function setState(nextState, lockMs) {
+  gameState = nextState;
+  stateLockUntil = performance.now() + (lockMs || 0);
+  if (nextState === "REVIVE_MODAL") reviveLast = performance.now();
+}
+
+function showToast(text, color) {
+  toast.text = text;
+  toast.color = color || "#38bdf8";
+  toast.timer = 2.3;
+}
+
+function showQuip(text, color, dur) {
+  reactionQuip.text = text;
+  reactionQuip.color = color || "#38bdf8";
+  reactionQuip.timer = dur || 1.15;
+}
+
+function spawnFloating(x, y, text, color, scale) {
+  floatingTexts.push({ x: x, y: y, text: text, color: color, scale: scale || 1.15, alpha: 1, vy: -1.55 });
+}
+
+function spawnBurst(x, y, color, count) {
+  if (Player.reducedMotion) count = Math.min(4, count);
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = 2.0 + Math.random() * 5.2;
+    particles.push({
+      x: x, y: y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+      r: 2.3 + Math.random() * 3.4, color: color, alpha: 1,
+      decay: 0.028 + Math.random() * 0.022
+    });
+  }
+}
+
+function spawnRing(x, y, color) {
+  if (Player.reducedMotion) return;
+  rings.push({ x: x, y: y, r: 38, color: color, alpha: 0.72 });
+}
+
+function createChallenge(mode, forceGhost) {
+  const skillAnchor = clamp(Player.bestScore > 0 ? Player.bestScore : 5, 4, 26);
+  Player.playClicks++;
+  Player.save();
+
+  if (mode === "DAILY") {
+    const dSeed = getDailySeed();
+    const dGhost = buildRivalGhost(dSeed, clamp(Math.round(skillAnchor * 0.9), 5, 22), "DAILY BOT");
+    activeChallenge = {
+      id: Player.playClicks, mode: "DAILY", type: "GHOST_RACE",
+      title: "DAILY " + getTodayKey().slice(5),
+      goalText: "Same sequence worldwide! Beat " + dGhost.score,
+      target: dGhost.score, targetAvgMs: 900, reward: 40,
+      attempts: 0, cleared: false, seed: dSeed, ghost: dGhost,
+      introLine: "Today's exact seed. Beat the Daily Bot!"
+    };
+    return activeChallenge;
+  }
+
+  if (mode === "BLITZ") {
+    const bTarget = clamp(Math.round(Math.max(12, Player.stats.bestBlitz * 0.85)), 10, 35);
+    activeChallenge = {
+      id: Player.playClicks, mode: "BLITZ", type: "BLITZ",
+      title: "BLITZ 60S SPRINT",
+      goalText: "Score " + bTarget + "+ in 60s (-3s on miss)",
+      target: bTarget, targetAvgMs: 900, reward: 35,
+      attempts: 0, cleared: false, seed: randomSeed(), ghost: null,
+      introLine: "60 seconds on the clock. Sprint!"
+    };
+    return activeChallenge;
+  }
+
+  if (mode === "ZEN") {
+    activeChallenge = {
+      id: Player.playClicks, mode: "ZEN", type: "ZEN",
+      title: "ZEN PRACTICE",
+      goalText: "No timer stress. 3 hearts. Chill flow.",
+      target: 15, targetAvgMs: 0, reward: 15,
+      attempts: 0, cleared: false, seed: randomSeed(), ghost: null,
+      introLine: "Relax, breathe, train your eyes."
+    };
+    return activeChallenge;
+  }
+
+  // CLASSIC: Always rolls a fresh dare every click
+  const types = ["GHOST_RACE", "RED_TRAPS", "SPEED_AVG", "STREAK_RUN", "PURE_FOCUS"];
+  let chosenType = pickRandom(types, lastChallengeType);
+  if (forceGhost && forceGhost.source === "FRIEND") chosenType = "GHOST_RACE";
+  lastChallengeType = chosenType;
+
+  const seed = forceGhost ? forceGhost.seed : randomSeed();
+  let ghost = forceGhost;
+  if (!ghost) {
+    if (Player.ghostPref === "PERSONAL" && Player.personalGhost && Player.personalGhost.score >= 3) {
+      ghost = Player.personalGhost;
+    } else if (Player.ghostPref === "FRIEND" && Player.friendGhost) {
+      ghost = Player.friendGhost;
+    } else {
+      ghost = buildRivalGhost(seed, clamp(Math.round(skillAnchor * (0.75 + Math.random() * 0.45)), 4, 30));
+    }
+  }
+
+  let title = "", goalText = "", target = 5, reward = 25, targetAvgMs = 950;
+  if (chosenType === "GHOST_RACE") {
+    target = ghost.score; title = "BEAT " + ghost.name;
+    goalText = "Outscore " + ghost.name + " (" + target + " cards)"; reward = 30;
+  } else if (chosenType === "RED_TRAPS") {
+    target = clamp(Math.floor(skillAnchor * 0.35) + 1, 2, 7); title = "REVERSE TRAP";
+    goalText = "Clear " + target + " RED cards in 1 run"; reward = 25;
+  } else if (chosenType === "SPEED_AVG") {
+    target = clamp(Math.round(skillAnchor * 0.65), 5, 14);
+    targetAvgMs = clamp(1060 - skillAnchor * 14, 580, 1020);
+    title = "SPEED BLITZ"; goalText = target + " cards under " + targetAvgMs + "ms avg"; reward = 35;
+  } else if (chosenType === "STREAK_RUN") {
+    target = clamp(Math.round(skillAnchor * 0.8), 5, 16); title = "HOT STREAK";
+    goalText = "Hit a streak of " + target; reward = 25;
+  } else {
+    target = clamp(Math.round(skillAnchor * 0.72), 5, 15); title = "PURE FOCUS";
+    goalText = "Reach " + target + " with zero boosters"; reward = 30;
+  }
+
+  activeChallenge = {
+    id: Player.playClicks, mode: "CLASSIC", type: chosenType,
+    title: title, goalText: goalText, target: target, targetAvgMs: targetAvgMs,
+    reward: reward, attempts: 0, cleared: false, seed: ghost.seed, ghost: ghost,
+    introLine: pickRandom(BANTER.intro)
+  };
+  return activeChallenge;
+}
+
+function getChallengeProgress() {
+  if (!activeChallenge) return { cur: 0, max: 1, done: false, label: "" };
+  const t = activeChallenge.type;
+  if (t === "GHOST_RACE" && activeChallenge.ghost) {
+    const target = activeChallenge.ghost.score + 1;
+    return { cur: Math.min(score, target), max: target, done: score >= target, label: score + "/" + target };
+  }
+  if (t === "RED_TRAPS") {
+    return { cur: Math.min(redCleared, activeChallenge.target), max: activeChallenge.target, done: redCleared >= activeChallenge.target, label: redCleared + "/" + activeChallenge.target + " RED" };
+  }
+  if (t === "SPEED_AVG") {
+    const avg = score > 0 ? Math.round(matchElapsedMs / score) : 0;
+    return { cur: Math.min(score, activeChallenge.target), max: activeChallenge.target, done: score >= activeChallenge.target && avg <= activeChallenge.targetAvgMs, label: score + "/" + activeChallenge.target + (score > 0 ? " (" + avg + "ms)" : "") };
+  }
+  if (t === "STREAK_RUN") {
+    return { cur: Math.min(bestStreakThisRun, activeChallenge.target), max: activeChallenge.target, done: bestStreakThisRun >= activeChallenge.target, label: bestStreakThisRun + "/" + activeChallenge.target };
+  }
+  if (t === "PURE_FOCUS") {
+    return { cur: Math.min(score, activeChallenge.target), max: activeChallenge.target, done: !usedBoosterThisRun && score >= activeChallenge.target, label: usedBoosterThisRun ? "NO BOOST FAIL" : (score + "/" + activeChallenge.target) };
+  }
+  return { cur: Math.min(score, activeChallenge.target), max: activeChallenge.target, done: score >= activeChallenge.target, label: score + "/" + activeChallenge.target };
+}
+
+function nextQuestion(isFirst) {
+  const dMod = getDailyModifier();
+  const redThreshold = dMod.id === "RED_STORM" ? 0.34 : 0.48;
+  const isGreen = isFirst ? true : runRng() > redThreshold;
+  const arrowDir = Math.floor(runRng() * 4);
+  let fakeIdx = Math.floor(runRng() * 4);
+  if (runRng() > 0.22 && fakeIdx === arrowDir) {
+    fakeIdx = (arrowDir + 1 + Math.floor(runRng() * 3)) % 4;
+  }
+  const goldChance = dMod.id === "GOLD_FEVER" ? 0.24 : 0.12;
+  const isGolden = (!isFirst && currentMode !== "ZEN" && score >= 3 && runRng() < goldChance);
+  const fakeText = DIRS[fakeIdx].name;
+  const correctDir = isGreen ? arrowDir : (arrowDir + 2) % 4;
+
+  const graceMs = (Player.perks.grace || 0) * 40;
+  let dynTime = (isFirst ? 2000 : Math.max(580, 1450 - score * 25)) + graceMs;
+  if (dMod.id === "GRACE_WAVE" && currentMode !== "ZEN" && currentMode !== "BLITZ") dynTime = Math.round(dynTime * 1.2);
+  if (currentMode === "ZEN") dynTime = 999999;
+  else if (currentMode === "BLITZ") dynTime = 999999;
+  else if (activeSlowMo) {
+    dynTime *= 1.65;
+    slowMoTurns--;
+    if (slowMoTurns <= 0) {
+      activeSlowMo = false;
+      showToast("Slow-Mo ended", "#94a3b8");
+    }
+  }
+
+  currentPrompt = {
+    isGreen: isGreen, isGolden: isGolden, arrowDir: arrowDir, fakeText: fakeText,
+    correctDir: correctDir, maxTime: dynTime, timeRemaining: dynTime
+  };
+  cardShownAtMs = matchElapsedMs;
+  cardScale = 0.72;
+  cardTilt = Player.reducedMotion ? 0 : (Math.random() - 0.5) * 0.13;
+}
+
+function launchMode(modeOverride, forceGhost) {
+  currentMode = modeOverride || Player.selectedMode || "CLASSIC";
+  Player.selectedMode = currentMode;
+  Player.save();
+  createChallenge(currentMode, forceGhost || null);
+  introTimer = 1.55;
+  setState("CHALLENGE_INTRO", 150);
+}
+
+function retryCurrentChallenge() {
+  if (!activeChallenge) { launchMode(currentMode, null); return; }
+  activeChallenge.attempts++;
+  if (activeChallenge.mode === "CLASSIC") {
+    introTimer = 1.2;
+    activeChallenge.introLine = activeChallenge.attempts === 1
+      ? pickRandom(BANTER.fail1)
+      : (activeChallenge.attempts === 2 ? pickRandom(BANTER.fail2) : pickRandom(BANTER.fail3));
+  } else {
+    introTimer = 0.95;
+  }
+  setState("CHALLENGE_INTRO", 130);
+}
+
+function beginMatchRun() {
+  if (!activeChallenge) createChallenge(currentMode, null);
+  currentMode = activeChallenge.mode || "CLASSIC";
+  runRng = makeRng(activeChallenge.seed);
+  score = 0;
+  streak = 0;
+  bestStreakThisRun = 0;
+  redCleared = 0;
+  goldenCleared = 0;
+  wrongThisRun = 0;
+  usedBoosterThisRun = false;
+  sessionCoins = 0;
+  doubleCoinsClaimed = false;
+  revivedThisMatch = false;
+  isNewBest = false;
+  lastZoneIdx = 0;
+  matchElapsedMs = 0;
+  runReactionSum = 0;
+  runReactionCount = 0;
+  runFastestMs = 0;
+  blitzTimeLeft = APP_CONFIG.blitzDurationSec;
+  blitzFreezeLeft = 0;
+  zenLivesLeft = APP_CONFIG.zenLives;
+  currentSplits = [];
+  ghostProgress = 0;
+  ghostLeadState = 0;
+  ghostBeatenThisRun = false;
+  challengeAwardedThisRun = false;
+  activeShield = (currentMode === "CLASSIC" && getDailyModifier().id === "SHIELD_START");
+  activeSlowMo = false;
+  slowMoTurns = 0;
+  sessionXpEarned = 0;
+  if (activeShield) showQuip("Daily Mod: FREE SHIELD!", "#34d399", 1.3);
+  trackEvent("run_start", { mode: currentMode, mod: getDailyModifier().id });
+  reactionQuip.timer = 0;
+  flyCards = [];
+  particles = [];
+  rings = [];
+  flashAlpha = 0;
+  bgmStep = 0;
+  bgmTimer = 0;
+  nextQuestion(true);
+  setState("PLAYING", 100);
+}
+
+function resolveCorrectSwipe(dirIdx, isSkipped) {
+  const pal = getPalette();
+  const cardCenterX = width / 2;
+  const cardCenterY = height * 0.52;
+  const reactMs = Math.max(80, Math.round(matchElapsedMs - cardShownAtMs));
+  const timeRatioBefore = currentPrompt.maxTime > 0 ? currentPrompt.timeRemaining / currentPrompt.maxTime : 1;
+  const wasRed = !currentPrompt.isGreen;
+  const wasGold = currentPrompt.isGolden;
+
+  if (!isSkipped && reactMs < 4500) {
+    runReactionSum += reactMs;
+    runReactionCount++;
+    Player.stats.totalReactionMs += reactMs;
+    if (runFastestMs === 0 || reactMs < runFastestMs) runFastestMs = reactMs;
+    if (Player.stats.fastestMs === 0 || reactMs < Player.stats.fastestMs) Player.stats.fastestMs = reactMs;
+  }
+
+  flyCards.push({
+    x: cardCenterX, y: cardCenterY,
+    vx: DIRS[dirIdx].dx * 22, vy: DIRS[dirIdx].dy * 22,
+    rot: 0, vrot: (dirIdx === 1 || dirIdx === 2 ? 1 : -1) * 0.06,
+    alpha: 0.78, color: wasGold ? "#facc15" : (wasRed ? pal.red : pal.green)
+  });
+
+  score++;
+  streak++;
+  Player.stats.totalCorrect++;
+  if (wasRed) { redCleared++; Player.stats.totalRed++; }
+  if (wasGold) { goldenCleared++; Player.stats.totalGolden++; }
+  if (streak > bestStreakThisRun) bestStreakThisRun = streak;
+  if (streak > Player.stats.bestStreakEver) Player.stats.bestStreakEver = streak;
+  if (streak > Quests.bestStreakToday) { Quests.bestStreakToday = streak; Quests.save(); }
+
+  currentSplits.push(Math.round(matchElapsedMs));
+
+  const mInfo = getMultiplier(streak);
+  const goldBonus = wasGold ? 3 : 0;
+  const baseEarn = (currentMode === "ZEN" ? 1 : (Math.floor(streak / 4) + 1) * mInfo.mult) + goldBonus;
+  const coinMult = (1 + (Player.perks.magnet || 0) * 0.1) * (getDailyModifier().id === "COIN_RUSH" ? 1.4 : 1.0);
+  const earned = Math.max(1, Math.round(baseEarn * coinMult));
+  sessionCoins += earned;
+
+  // Blitz time bonus every 5 streak or Golden card!
+  if (currentMode === "BLITZ" && (wasGold || streak % 5 === 0)) {
+    blitzTimeLeft = Math.min(APP_CONFIG.blitzDurationSec + 10, blitzTimeLeft + (wasGold ? 1.5 : 0.8));
+    spawnFloating(cardCenterX, cardCenterY - 148, wasGold ? "+1.5s" : "+0.8s", "#34d399", 1.05);
+  }
+
+  // Endless Zone shift!
+  const z = getZone(score);
+  if (currentMode !== "ZEN" && z.idx > lastZoneIdx) {
+    lastZoneIdx = z.idx;
+    sfxZoneUp();
+    triggerHaptic("fever");
+    spawnFloating(cardCenterX, cardCenterY - 155, "ZONE: " + z.name + "!", z.color, 1.3);
+    spawnRing(cardCenterX, cardCenterY, z.color);
+  }
+
+  // Ghost Race check
+  const g = activeChallenge ? activeChallenge.ghost : null;
+  if (g) {
+    if (!ghostBeatenThisRun && score > g.score) {
+      ghostBeatenThisRun = true;
+      const gBonus = APP_CONFIG.ghostWinBonus * (getDailyModifier().id === "GHOST_BOUNTY" ? 2 : 1);
+      sessionCoins += gBonus;
+      Player.ghostWins++;
+      Quests.ghostWinsToday++;
+      Quests.save();
+      sfxFanfare();
+      spawnFloating(cardCenterX, cardCenterY - 122, "GHOST PASSED! +" + APP_CONFIG.ghostWinBonus + "C", pal.ghost, 1.2);
+      showQuip(g.name + " left the chat!", pal.ghost, 1.4);
+    } else if (score > ghostProgress && ghostLeadState !== 1) {
+      ghostLeadState = 1;
+      showQuip(pickRandom(BANTER.leadGain), pal.green, 0.95);
+    }
+  }
+
+  // Challenge Clear check
+  const prog = getChallengeProgress();
+  if (!challengeAwardedThisRun && prog.done && activeChallenge) {
+    challengeAwardedThisRun = true;
+    activeChallenge.cleared = true;
+    sessionCoins += activeChallenge.reward;
+    Player.challengesCleared++;
+    sfxFanfare();
+    spawnFloating(cardCenterX, cardCenterY - 92, "GOAL CLEAR! +" + activeChallenge.reward + "C", "#facc15", 1.16);
+  } else if (currentMode !== "BLITZ" && currentMode !== "ZEN" && timeRatioBefore < 0.25) {
+    showQuip(pickRandom(BANTER.clutch), "#facc15", 0.9);
+  } else if (wasGold) {
+    showQuip("GOLD BONUS +" + goldBonus + "C!", "#facc15", 0.95);
+  }
+
+  const burstCol = wasGold ? "#facc15" : (streak >= 5 ? mInfo.color : (wasRed ? pal.red : pal.green));
+  spawnBurst(cardCenterX, cardCenterY, burstCol, wasGold ? 20 : (streak >= 5 ? 15 : 10));
+  spawnRing(cardCenterX, cardCenterY, burstCol);
+  if (!Player.reducedMotion) {
+    flashColor = burstCol;
+    flashAlpha = wasGold ? 0.16 : 0.08;
+  }
+
+  if (streak === 5 || streak === 10 || streak === 20) {
+    spawnFloating(cardCenterX, cardCenterY - 135, mInfo.label + "!", mInfo.color, 1.26);
+    triggerHaptic("fever");
+  } else {
+    spawnFloating(cardCenterX + (Math.random() - 0.5) * 44, cardCenterY - 105, "+" + earned + " C", "#facc15", 0.88);
+    triggerHaptic("light");
+  }
+
+  sfxSuccess(streak, wasGold);
+  checkTrophies();
+  nextQuestion(false);
+}
+
+function handleInput(dirIdx) {
+  if (gameState !== "PLAYING") return;
+  sfxWhoosh();
+  const pal = getPalette();
+
+  if (dirIdx === currentPrompt.correctDir) {
+    resolveCorrectSwipe(dirIdx, false);
+  } else {
+    wrongThisRun++;
+    Player.stats.totalWrong++;
+    if (activeShield) {
+      activeShield = false;
+      sfxPower();
+      triggerHaptic("fever");
+      spawnBurst(width / 2, height * 0.52, pal.accent, 16);
+      showQuip("Shield saved the streak!", pal.accent, 1.15);
+      nextQuestion(false);
+    } else if (currentMode === "BLITZ") {
+      blitzTimeLeft = Math.max(0, blitzTimeLeft - APP_CONFIG.blitzPenaltySec);
+      streak = 0;
+      sfxPenalty();
+      triggerHaptic("fail");
+      if (!Player.reducedMotion) { screenShake = 14; flashColor = pal.red; flashAlpha = 0.22; }
+      spawnFloating(width / 2, height * 0.44, "-" + APP_CONFIG.blitzPenaltySec + "s!", pal.red, 1.25);
+      if (blitzTimeLeft <= 0) onMistake("TIME UP");
+      else nextQuestion(false);
+    } else if (currentMode === "ZEN") {
+      zenLivesLeft--;
+      streak = 0;
+      sfxPenalty();
+      triggerHaptic("light");
+      if (!Player.reducedMotion) { screenShake = 8; flashColor = pal.red; flashAlpha = 0.14; }
+      showQuip("Take your time! " + zenLivesLeft + " left", pal.accent, 1.1);
+      if (zenLivesLeft <= 0) finalizeGameOver("SESSION COMPLETE");
+      else nextQuestion(false);
+    } else {
+      onMistake("WRONG SWIPE");
+    }
+  }
+}
+
+function onMistake(reason) {
+  const pal = getPalette();
+  sfxFail();
+  triggerHaptic("fail");
+  if (!Player.reducedMotion) { screenShake = 18; flashColor = pal.red; flashAlpha = 0.28; }
+  spawnBurst(width / 2, height * 0.52, pal.red, 22);
+  lastMistakeReason = reason || "TIME OUT";
+
+  if (currentMode === "CLASSIC" && !revivedThisMatch && score >= 3) {
+    reviveTimer = 5.0;
+    setState("REVIVE_MODAL", 420);
+  } else {
+    finalizeGameOver(lastMistakeReason);
+  }
+}
+
+function finalizeGameOver(reasonOverride) {
+  if (reasonOverride) lastMistakeReason = reasonOverride;
+  Player.stats.totalRuns++;
+  Quests.playCount++;
+  Quests.save();
+  Player.addCoins(sessionCoins, true);
+
+  if (currentSplits.length >= 1 && activeChallenge && (currentMode === "CLASSIC" || currentMode === "DAILY")) {
+    const avgMs = Math.round(currentSplits[currentSplits.length - 1] / currentSplits.length);
+    Player.lastRunGhost = {
+      name: Player.playerTag, seed: activeChallenge.seed,
+      score: currentSplits.length, splits: currentSplits.slice(0, 45),
+      avgMs: avgMs, source: "YOU"
+    };
+  }
+
+  if (currentMode === "CLASSIC") {
+    if (score > Player.bestScore) {
+      Player.bestScore = score;
+      isNewBest = true;
+      if (Player.lastRunGhost) {
+        Player.personalGhost = {
+          name: "YOUR BEST", seed: Player.lastRunGhost.seed,
+          score: Player.lastRunGhost.score, splits: Player.lastRunGhost.splits.slice(),
+          avgMs: Player.lastRunGhost.avgMs, source: "PERSONAL"
+        };
+      }
+    }
+  } else if (currentMode === "BLITZ") {
+    if (score > Player.stats.bestBlitz) { Player.stats.bestBlitz = score; isNewBest = true; }
+  } else if (currentMode === "ZEN") {
+    if (score > Player.stats.bestZen) { Player.stats.bestZen = score; isNewBest = true; }
+  } else if (currentMode === "DAILY") {
+    if (score > Player.stats.bestDaily) { Player.stats.bestDaily = score; isNewBest = true; }
+  }
+
+  const rawXp = 18 + score * 2 + (ghostBeatenThisRun ? 25 : 0) + (activeChallenge && activeChallenge.cleared ? 30 : 0);
+  sessionXpEarned = addSeasonXp(rawXp);
+  Player.recordScore(currentMode, score);
+  GamePlatform.queueScoreSync(currentMode, score);
+  Player.save();
+  trackEvent("run_end", { mode: currentMode, score: score, xp: sessionXpEarned, ghostWin: ghostBeatenThisRun });
+  checkTrophies();
+
+  if (currentMode === "ZEN") endBanter = pickRandom(BANTER.zenEnd);
+  else if (currentMode === "BLITZ") endBanter = pickRandom(BANTER.blitzEnd);
+  else if (activeChallenge) {
+    const att = activeChallenge.attempts;
+    if (activeChallenge.cleared) {
+      endBanter = att === 0 ? pickRandom(BANTER.win1) : (att <= 2 ? pickRandom(BANTER.win2) : pickRandom(BANTER.win3));
+    } else {
+      endBanter = att === 0 ? pickRandom(BANTER.fail1) : (att === 1 ? pickRandom(BANTER.fail2) : pickRandom(BANTER.fail3));
+    }
+  }
+
+  setState("GAMEOVER", 380);
+  Player.showInterstitial();
+}
+
+function revivePlayer() {
+  revivedThisMatch = true;
+  streak = Math.max(0, streak - 1);
+  nextQuestion(false);
+  currentPrompt.timeRemaining = currentPrompt.maxTime;
+  spawnFloating(width / 2, height * 0.35, "REVIVED!", "#10b981", 1.4);
+  triggerHaptic("fever");
+  setState("PLAYING", 250);
+}
+
+// =================================================================
+// 10. BOOSTERS (SHIELD, SLOW-MO, SKIP)
+// =================================================================
+function useShield() {
+  if (activeShield) { showToast("Shield already active!", "#10b981"); return; }
+  if (Player.shields > 0) {
+    Player.shields--; Player.save(); activeShield = true; usedBoosterThisRun = true;
+    sfxPower(); triggerHaptic("fever"); showQuip("Shield armed!", "#38bdf8", 0.9);
+  } else if (Player.spendCoins(APP_CONFIG.shieldCost)) {
+    activeShield = true; usedBoosterThisRun = true; sfxPower(); showToast("Bought & armed Shield!", "#38bdf8");
+  } else showToast("Need " + APP_CONFIG.shieldCost + " coins", "#f43f5e");
+}
+
+function useSlowMo() {
+  if (currentMode === "ZEN") { showToast("No timer in Zen mode!", "#94a3b8"); return; }
+  if (activeSlowMo || blitzFreezeLeft > 0) { showToast("Slow-Mo already active!", "#38bdf8"); return; }
+  if (Player.slowMos <= 0) {
+    if (!Player.spendCoins(APP_CONFIG.slowCost)) { showToast("Need " + APP_CONFIG.slowCost + " coins", "#f43f5e"); return; }
+  } else {
+    Player.slowMos--; Player.save();
+  }
+  usedBoosterThisRun = true;
+  sfxPower(); triggerHaptic("fever");
+  if (currentMode === "BLITZ") {
+    blitzFreezeLeft = 5.0;
+    showQuip("Clock frozen 5s!", "#38bdf8", 1.0);
+  } else {
+    activeSlowMo = true; slowMoTurns = 5;
+    currentPrompt.maxTime *= 1.5;
+    currentPrompt.timeRemaining = Math.min(currentPrompt.maxTime, currentPrompt.timeRemaining * 1.5);
+    showQuip("Time slowed!", "#38bdf8", 0.9);
+  }
+}
+
+function useSkip() {
+  if (Player.skips <= 0) {
+    if (!Player.spendCoins(APP_CONFIG.skipCost)) { showToast("Need " + APP_CONFIG.skipCost + " coins", "#f43f5e"); return; }
+  } else {
+    Player.skips--; Player.save();
+  }
+  usedBoosterThisRun = true;
+  sfxPower();
+  resolveCorrectSwipe(currentPrompt.correctDir, true);
+}
+
+// =================================================================
+// 11. SHAREABLE VISUAL SCORE CARD PNG & GHOST CODE SHARE
+// =================================================================
+function shareGhostCodeText() {
+  const g = Player.lastRunGhost || Player.personalGhost;
+  const code = g ? encodeGhostCode(g) : "";
+  const r = getRank(score || (g ? g.score : 0));
+  const msg = code
+    ? ("Race my Ghost in " + APP_CONFIG.title + "! [" + currentMode + "] Score: " + score + " (" + r.title + "). Code: " + code + " | " + APP_CONFIG.playStoreUrl)
+    : ("I scored " + score + " in " + currentMode + " mode of " + APP_CONFIG.title + " (" + r.title + ")! Beat me: " + APP_CONFIG.playStoreUrl);
+  if (navigator.share) {
+    navigator.share({ title: APP_CONFIG.title, text: msg, url: APP_CONFIG.playStoreUrl }).catch(function() {});
+  } else if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(msg)
+      .then(function() { showToast(code ? "Ghost code copied!" : "Challenge copied!", "#10b981"); })
+      .catch(function() { showToast("Copy failed", "#f43f5e"); });
+  } else {
+    showToast("Score: " + score + " - share with friends!", "#38bdf8");
+  }
+}
+
+function shareScoreCardPNG() {
+  try {
+    const pal = getPalette();
+    const W = 720, H = 900;
+    const off = document.createElement("canvas");
+    off.width = W; off.height = H;
+    const c = off.getContext("2d");
+
+    const bg = c.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, pal.bg); bg.addColorStop(1, pal.bg2);
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+
+    // Subtle accent glow
+    c.fillStyle = pal.accent; c.globalAlpha = 0.14;
+    c.beginPath(); c.arc(W / 2, 340, 260, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 1;
+
+    // Frame
+    c.fillStyle = pal.cardBg;
+    roundRect(c, 56, 66, W - 112, H - 132, 42); c.fill();
+    c.strokeStyle = isNewBest ? "#facc15" : pal.accent; c.lineWidth = 5; c.stroke();
+
+    c.textAlign = "center"; c.textBaseline = "middle";
+    c.fillStyle = pal.red; c.font = "900 54px sans-serif";
+    c.fillText("BRAIN LIE", W / 2, 154);
+    c.fillStyle = pal.accent; c.font = "800 22px sans-serif";
+    c.fillText("REFLEX TRAP  |  " + currentMode, W / 2, 206);
+
+    c.fillStyle = "#ffffff"; c.font = "900 132px sans-serif";
+    c.fillText(String(score), W / 2, 355);
+
+    const r = getRank(score);
+    c.fillStyle = r.color; c.font = "900 32px sans-serif";
+    c.fillText(r.title, W / 2, 460);
+
+    const avgMs = runReactionCount > 0 ? Math.round(runReactionSum / runReactionCount) : 0;
+    const accPct = (score + wrongThisRun) > 0 ? Math.round((score / (score + wrongThisRun)) * 100) : 100;
+    c.fillStyle = "#cbd5e1"; c.font = "700 24px sans-serif";
+    c.fillText("AVG: " + (avgMs || "-") + "ms   |   ACC: " + accPct + "%   |   MAX: x" + getMultiplier(bestStreakThisRun).mult, W / 2, 535);
+
+    c.fillStyle = "#94a3b8"; c.font = "700 21px sans-serif";
+    c.fillText("PLAYER: " + Player.playerTag + (ghostBeatenThisRun ? "  (BEAT GHOST!)" : ""), W / 2, 608);
+
+    c.fillStyle = "#facc15"; c.font = "800 22px sans-serif";
+    c.fillText("Can you beat my score?", W / 2, 690);
+    c.fillStyle = "#64748b"; c.font = "700 18px sans-serif";
+    c.fillText(APP_CONFIG.title, W / 2, 742);
+
+    if (off.toBlob) {
+      off.toBlob(function(blob) {
+        if (!blob) { shareGhostCodeText(); return; }
+        const fileName = "brain-lie-score-" + score + ".png";
+        try {
+          const f = new File([blob], fileName, { type: "image/png" });
+          if (navigator.canShare && navigator.canShare({ files: [f] }) && navigator.share) {
+            navigator.share({ files: [f], title: APP_CONFIG.title, text: "I scored " + score + " in " + APP_CONFIG.title + "!" }).catch(function() {});
+            return;
+          }
+        } catch (err) {}
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url; a.download = fileName;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+        showToast("Score Card PNG saved!", "#10b981");
+      }, "image/png");
+    } else {
+      shareGhostCodeText();
+    }
+  } catch (e) {
+    shareGhostCodeText();
+  }
+}
+
+function copyMyGhostCode() {
+  const g = Player.personalGhost || Player.lastRunGhost;
+  if (!g) { showToast("Play 1 Classic/Daily match first!", "#94a3b8"); return; }
+  const code = encodeGhostCode(g);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code)
+      .then(function() { showToast("Ghost code copied! (" + g.score + " cards)", "#10b981"); })
+      .catch(function() { openInputModal("YOUR GHOST CODE", "Copy this code to share:", code, code, function() {}); });
+  } else {
+    openInputModal("YOUR GHOST CODE", "Copy this code to share:", code, code, function() {});
+  }
+}
+
+function startTutorial() {
+  tutStep = 0;
+  tutShake = 0;
+  setState("TUTORIAL", 120);
+}
+
+function handleTutorialSwipe(dirIdx) {
+  if (tutStep === 0) {
+    // Card 0: GREEN RIGHT arrow (must swipe RIGHT = 1)
+    if (dirIdx === 1) {
+      sfxSuccess(3); triggerHaptic("light");
+      spawnBurst(width / 2, height * 0.48, getPalette().green, 16);
+      tutStep = 1;
+    } else {
+      sfxPenalty(); tutShake = 14;
+      showToast("GREEN = Follow arrow RIGHT!", "#38bdf8");
+    }
+  } else if (tutStep === 1) {
+    // Card 1: RED UP arrow with fake word "UP" (must swipe DOWN = 2)
+    if (dirIdx === 2) {
+      sfxSuccess(6); triggerHaptic("light");
+      spawnBurst(width / 2, height * 0.48, getPalette().red, 16);
+      tutStep = 2;
+    } else {
+      sfxPenalty(); tutShake = 14;
+      showToast("RED = Opposite! Swipe DOWN!", "#f43f5e");
+    }
+  } else {
+    // Card 2: GOLD card pointing LEFT (swipe LEFT = 3)
+    if (dirIdx === 3) {
+      if (!Player.tutorialDone) {
+        Player.tutorialDone = true;
+        Player.addCoins(APP_CONFIG.tutorialBonusCoins, true);
+        showToast("Tutorial done! +" + APP_CONFIG.tutorialBonusCoins + " starter coins!", "#facc15");
+      } else {
+        showToast("Ready to play!", "#10b981");
+      }
+      Player.save();
+      sfxFanfare();
+      launchMode("CLASSIC", null);
+    } else {
+      sfxPenalty(); tutShake = 14;
+      showToast("Swipe LEFT to grab Golden Bonus!", "#facc15");
+    }
+  }
+}
+
+// =================================================================
+// 12. INPUT HANDLING (POINTER + KEYBOARD + VISIBILITY)
+// =================================================================
+let activePointerId = null, startX = 0, startY = 0, startOnButton = false;
+const SWIPE_THRESHOLD = 30;
+
+function hitTestButtons(x, y) {
+  for (let i = uiButtons.length - 1; i >= 0; i--) {
+    const b = uiButtons[i];
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b;
+  }
+  return null;
+}
+
+function registerButton(x, y, w, h, action) {
+  uiButtons.push({ x: x, y: y, w: w, h: h, action: action });
+}
+
+canvas.addEventListener("pointerdown", function(e) {
+  if (modalOpen) return;
+  initAudio();
+  if (activePointerId !== null) return;
+  activePointerId = e.pointerId;
+  startX = e.clientX; startY = e.clientY;
+  touchTrail = [{ x: e.clientX, y: e.clientY, alpha: 1 }];
+
+  if (gameState === "CHALLENGE_INTRO" && performance.now() >= stateLockUntil) {
+    sfxTap(); beginMatchRun(); startOnButton = true; return;
+  }
+  if (performance.now() < stateLockUntil) { startOnButton = true; return; }
+
+  const btn = hitTestButtons(e.clientX, e.clientY);
+  if (btn) {
+    startOnButton = true; sfxTap(); triggerHaptic("tap"); btn.action();
+  } else {
+    startOnButton = false;
+  }
+});
+
+canvas.addEventListener("pointermove", function(e) {
+  if (modalOpen || e.pointerId !== activePointerId) return;
+  touchTrail.push({ x: e.clientX, y: e.clientY, alpha: 1 });
+  if (touchTrail.length > 18) touchTrail.shift();
+});
+
+function endPointer(e) {
+  if (modalOpen || e.pointerId !== activePointerId) return;
+  if (!startOnButton && performance.now() >= stateLockUntil) {
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    if (Math.hypot(dx, dy) >= SWIPE_THRESHOLD) {
+      const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+      if (gameState === "PLAYING") handleInput(dir);
+      else if (gameState === "TUTORIAL") handleTutorialSwipe(dir);
+    }
+  }
+  activePointerId = null; startOnButton = false;
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", function() { activePointerId = null; startOnButton = false; });
+
+window.addEventListener("keydown", function(e) {
+  if (modalOpen) return;
+  initAudio();
+  const k = e.key.toLowerCase();
+  if (k === "p" || k === "escape") {
+    if (gameState === "PLAYING") setState("PAUSED", 120);
+    else if (gameState === "PAUSED") { lastNow = performance.now(); setState("PLAYING", 120); }
+    else if (["SHOP", "GOALS", "GHOST_HUB", "RANK", "SETTINGS", "DAILY_CAL"].indexOf(gameState) !== -1) setState("MENU", 120);
+    return;
+  }
+  if (gameState === "CHALLENGE_INTRO" && (k === "enter" || k === " ")) { beginMatchRun(); return; }
+  if (gameState === "MENU" && (k === "enter" || k === " ")) { launchMode(Player.selectedMode, null); return; }
+  if (gameState === "GAMEOVER" && (k === "enter" || k === " ") && performance.now() >= stateLockUntil) {
+    if (activeChallenge && !activeChallenge.cleared) retryCurrentChallenge();
+    else launchMode(currentMode, null);
+    return;
+  }
+  if (gameState === "PLAYING") {
+    if (k === "1") { useShield(); return; }
+    if (k === "2") { useSlowMo(); return; }
+    if (k === "3") { useSkip(); return; }
+  }
+  let dir = -1;
+  if (e.key === "ArrowUp" || k === "w") dir = 0;
+  else if (e.key === "ArrowRight" || k === "d") dir = 1;
+  else if (e.key === "ArrowDown" || k === "s") dir = 2;
+  else if (e.key === "ArrowLeft" || k === "a") dir = 3;
+  if (dir !== -1) {
+    if (gameState === "PLAYING") handleInput(dir);
+    else if (gameState === "TUTORIAL") handleTutorialSwipe(dir);
+  }
+});
+
+document.addEventListener("visibilitychange", function() {
+  if (document.hidden && gameState === "PLAYING") setState("PAUSED", 150);
+  lastNow = performance.now();
+  reviveLast = performance.now();
+});
+
+// =================================================================
+// 13. CRISP VECTOR DRAWING HELPERS (100% PURE ASCII)
+// =================================================================
+function roundRect(c, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rad, y);
+  c.lineTo(x + w - rad, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + rad);
+  c.lineTo(x + w, y + h - rad);
+  c.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  c.lineTo(x + rad, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - rad);
+  c.lineTo(x, y + rad);
+  c.quadraticCurveTo(x, y, x + rad, y);
+  c.closePath();
+}
+
+function drawCoinIcon(x, y, r) {
+  ctx.save();
+  ctx.fillStyle = "#facc15";
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#a16207"; ctx.lineWidth = Math.max(1.4, r * 0.2); ctx.stroke();
+  ctx.fillStyle = "#854d0e"; ctx.font = "900 " + Math.round(r * 1.15) + "px sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText("C", x, y + 0.5);
+  ctx.restore();
+}
+
+function drawGhostIcon(x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(0, -s * 0.2, s * 0.7, Math.PI, 0, false);
+  ctx.lineTo(s * 0.7, s * 0.75); ctx.lineTo(s * 0.35, s * 0.45);
+  ctx.lineTo(0, s * 0.75); ctx.lineTo(-s * 0.35, s * 0.45);
+  ctx.lineTo(-s * 0.7, s * 0.75); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#030611";
+  ctx.beginPath(); ctx.arc(-s * 0.24, -s * 0.2, s * 0.14, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(s * 0.24, -s * 0.2, s * 0.14, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawShieldIcon(x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, -s); ctx.lineTo(s * 0.82, -s * 0.55); ctx.lineTo(s * 0.72, s * 0.25);
+  ctx.quadraticCurveTo(0, s * 1.05, 0, s * 1.05);
+  ctx.quadraticCurveTo(0, s * 1.05, -s * 0.72, s * 0.25);
+  ctx.lineTo(-s * 0.82, -s * 0.55); ctx.closePath();
+  ctx.stroke(); ctx.globalAlpha = 0.26; ctx.fill();
+  ctx.restore();
+}
+
+function drawClockIcon(x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, s, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -s * 0.58);
+  ctx.moveTo(0, 0); ctx.lineTo(s * 0.45, s * 0.2); ctx.stroke();
+  ctx.restore();
+}
+
+function drawSkipIcon(x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = color;
+  ctx.beginPath(); ctx.moveTo(-s * 0.75, -s * 0.65); ctx.lineTo(s * 0.1, 0); ctx.lineTo(-s * 0.75, s * 0.65); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-s * 0.05, -s * 0.65); ctx.lineTo(s * 0.8, 0); ctx.lineTo(-s * 0.05, s * 0.65); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+function drawHeartIcon(x, y, s, filled) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.beginPath();
+  ctx.moveTo(0, s * 0.75);
+  ctx.bezierCurveTo(-s * 1.15, s * 0.1, -s * 0.95, -s * 0.85, 0, -s * 0.2);
+  ctx.bezierCurveTo(s * 0.95, -s * 0.85, s * 1.15, s * 0.1, 0, s * 0.75);
+  ctx.closePath();
+  if (filled) { ctx.fillStyle = "#f43f5e"; ctx.fill(); }
+  else { ctx.strokeStyle = "rgba(244,63,94,0.4)"; ctx.lineWidth = 1.8; ctx.stroke(); }
+  ctx.restore();
+}
+
+function drawGearIcon(x, y, s, color) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, Math.PI * 2); ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * s * 0.6, Math.sin(a) * s * 0.6);
+    ctx.lineTo(Math.cos(a) * s * 0.95, Math.sin(a) * s * 0.95);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawMedalIcon(x, y, s, color, letter) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-s * 0.5, -s); ctx.lineTo(-s * 0.15, -s * 0.2);
+  ctx.moveTo(s * 0.5, -s); ctx.lineTo(s * 0.15, -s * 0.2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, s * 0.22, s * 0.6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#030611"; ctx.font = "900 " + Math.round(s * 0.78) + "px sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(letter || getLeague(Player.bestScore).tier, 0, s * 0.26);
+  ctx.restore();
+}
+
+function drawPauseIcon(x, y, s) {
+  ctx.save(); ctx.fillStyle = "#e2e8f0";
+  roundRect(ctx, x - s * 0.55, y - s * 0.7, s * 0.36, s * 1.4, 2); ctx.fill();
+  roundRect(ctx, x + s * 0.19, y - s * 0.7, s * 0.36, s * 1.4, 2); ctx.fill();
+  ctx.restore();
+}
+
+function drawStudioArrow(x, y, angle, color, scale) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  if (scale) ctx.scale(scale, scale);
+  ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = Player.reducedMotion ? 8 : 22;
+  ctx.lineWidth = 16; ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(36, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(10, -34); ctx.lineTo(48, 0); ctx.lineTo(10, 34); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.strokeStyle = "rgba(255,255,255,0.52)"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-42, 0); ctx.lineTo(34, 0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(14, -28); ctx.lineTo(42, 0); ctx.lineTo(14, 28); ctx.stroke();
+  ctx.restore();
+}
+
+function drawPillButton(x, y, w, h, fill, text, textColor, borderColor, fontSize, onClick) {
+  ctx.save(); ctx.fillStyle = fill;
+  roundRect(ctx, x, y, w, h, h / 2); ctx.fill();
+  if (borderColor) { ctx.strokeStyle = borderColor; ctx.lineWidth = 1.5; ctx.stroke(); }
+  ctx.fillStyle = textColor; ctx.font = "900 " + (fontSize || 15) + "px sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, x + w / 2, y + h / 2 + 0.5);
+  ctx.restore();
+  registerButton(x, y, w, h, onClick);
+}
+
+function drawToggleRow(x, y, w, h, label, desc, isOn, accent, onToggle) {
+  ctx.fillStyle = "rgba(15, 23, 42, 0.88)";
+  roundRect(ctx, x, y, w, h, 14); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.1)"; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff"; ctx.font = "800 13px sans-serif";
+  ctx.fillText(label, x + 16, y + h * 0.36);
+  ctx.fillStyle = "#94a3b8"; ctx.font = "600 10px sans-serif";
+  ctx.fillText(desc, x + 16, y + h * 0.68);
+  const swW = 46, swH = 26, sx = x + w - swW - 14, sy = y + (h - swH) / 2;
+  ctx.fillStyle = isOn ? accent : "#334155";
+  roundRect(ctx, sx, sy, swW, swH, 13); ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(isOn ? sx + swW - 13 : sx + 13, sy + 13, 9.5, 0, Math.PI * 2); ctx.fill();
+  registerButton(x, y, w, h, onToggle);
+}
+
+function drawWrappedText(text, x, y, maxW, lineH, maxLines) {
+  const words = String(text || "").split(" ");
+  let line = ""; const lines = [];
+  for (let i = 0; i < words.length; i++) {
+    const test = line ? (line + " " + words[i]) : words[i];
+    if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = words[i]; }
+    else line = test;
+  }
+  if (line) lines.push(line);
+  const count = Math.min(lines.length, maxLines || 2);
+  const startY = y - ((count - 1) * lineH) / 2;
+  for (let j = 0; j < count; j++) ctx.fillText(lines[j], x, startY + j * lineH);
+}
+
+function drawTrail(now, pal) {
+  if (touchTrail.length < 2) return;
+  const trailDef = TRAILS[Player.selectedTrail] || TRAILS[0];
+  ctx.save();
+  for (let i = 1; i < touchTrail.length; i++) {
+    const p1 = touchTrail[i - 1], p2 = touchTrail[i];
+    if (p1.alpha <= 0.02) continue;
+    let col = pal.accent;
+    let lw = Math.max(1.5, i * 1.05);
+    if (trailDef.mode === "PLASMA") { col = "#c084fc"; lw = Math.max(2, i * 1.65); }
+    else if (trailDef.mode === "COMET") { col = "#facc15"; lw = Math.max(1.5, i * 1.3); }
+    else if (trailDef.mode === "PRISM") {
+      const hue = (Math.floor(now * 0.25) + i * 24) % 360;
+      col = "hsl(" + hue + ", 90%, 62%)"; lw = Math.max(2, i * 1.35);
+    }
+    ctx.strokeStyle = col;
+    ctx.globalAlpha = p2.alpha * (trailDef.mode === "PLASMA" ? 0.8 : 0.65);
+    ctx.lineWidth = lw; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+    p1.alpha *= 0.84;
+  }
+  ctx.restore();
+}
+
+// =================================================================
+// 14. SUB-SCREEN RENDERERS
+// =================================================================
+function drawTabStrip(y, w, tabs, activeId, accent, onPick) {
+  const cx = width / 2;
+  const sx = cx - w / 2;
+  const h = 38;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  roundRect(ctx, sx, y, w, h, 19); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1; ctx.stroke();
+  const tw = (w - 6) / tabs.length;
+  for (let i = 0; i < tabs.length; i++) {
+    const t = tabs[i];
+    const tx = sx + 3 + i * tw;
+    const isAct = t.id === activeId;
+    if (isAct) {
+      ctx.fillStyle = accent;
+      roundRect(ctx, tx, y + 3, tw, h - 6, 16); ctx.fill();
+    }
+    ctx.fillStyle = isAct ? "#030611" : "#cbd5e1";
+    ctx.font = "900 11px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(t.label, tx + tw / 2, y + h / 2 + 0.5);
+    registerButton(tx, y, tw, h, function() { onPick(t.id); });
+  }
+}
+
+function drawMenuScreen(now, pal, topY, botPad, cx) {
+  const league = getLeague(Player.bestScore);
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+  // Top Right utility icons: Daily Login gift, Tutorial ?, Settings gear
+  const icoS = 34;
+  const gearX = width - safeRight - 14 - icoS;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+  roundRect(ctx, gearX, topY, icoS, icoS, 17); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1.2; ctx.stroke();
+  drawGearIcon(gearX + 17, topY + 17, 9, "#e2e8f0");
+  registerButton(gearX, topY, icoS, icoS, function() { setState("SETTINGS", 100); });
+
+  const qX = gearX - icoS - 8;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+  roundRect(ctx, qX, topY, icoS, icoS, 17); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.stroke();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "900 16px sans-serif";
+  ctx.fillText("?", qX + 17, topY + 18);
+  registerButton(qX, topY, icoS, icoS, startTutorial);
+
+  const calX = qX - 66 - 8;
+  const hasDaily = canClaimDailyLogin();
+  ctx.fillStyle = hasDaily ? "rgba(250,204,21,0.18)" : "rgba(15, 23, 42, 0.8)";
+  roundRect(ctx, calX, topY, 66, icoS, 17); ctx.fill();
+  ctx.strokeStyle = hasDaily ? "#facc15" : "rgba(255,255,255,0.18)"; ctx.stroke();
+  ctx.fillStyle = hasDaily ? "#facc15" : "#cbd5e1"; ctx.font = "900 11px sans-serif";
+  ctx.fillText("DAY " + (hasDaily ? getNextLoginDay() : Math.max(1, Player.loginDay)), calX + 33, topY + 18);
+  if (hasDaily) {
+    ctx.fillStyle = "#f43f5e"; ctx.beginPath(); ctx.arc(calX + 61, topY + 5, 5, 0, Math.PI * 2); ctx.fill();
+  }
+  registerButton(calX, topY, 66, icoS, function() { setState("DAILY_CAL", 100); });
+
+  // Title Hero
+  const titleY = topY + Math.max(76, height * 0.13);
+  ctx.save(); ctx.fillStyle = pal.red;
+  if (!Player.reducedMotion) { ctx.shadowColor = pal.red; ctx.shadowBlur = 22; }
+  ctx.font = "900 " + (width < 350 ? 40 : 46) + "px sans-serif";
+  ctx.fillText("BRAIN LIE", cx, titleY); ctx.restore();
+  ctx.fillStyle = pal.accent; ctx.font = "800 12px sans-serif";
+  ctx.fillText("REFLEX TRAP  |  STUDIO EDITION", cx, titleY + 34);
+
+  // League Badge Pill
+  const lW = 192, lY = titleY + 52;
+  ctx.fillStyle = "rgba(15, 23, 42, 0.85)";
+  roundRect(ctx, cx - lW / 2, lY, lW, 32, 16); ctx.fill();
+  ctx.strokeStyle = league.color; ctx.lineWidth = 1.4; ctx.stroke();
+  drawMedalIcon(cx - lW / 2 + 21, lY + 16, 8.5, league.color);
+  ctx.fillStyle = league.color; ctx.font = "800 11px sans-serif"; ctx.textAlign = "left";
+  ctx.fillText(league.name, cx - lW / 2 + 39, lY + 17);
+
+  // 4-Mode Selector Strip
+  const wMain = Math.min(width - 36, 344);
+  const modeY = lY + 50;
+  drawTabStrip(modeY, wMain, [
+    { id: "CLASSIC", label: "CLASSIC" },
+    { id: "BLITZ", label: "BLITZ 60" },
+    { id: "ZEN", label: "ZEN" },
+    { id: "DAILY", label: "DAILY" }
+  ], Player.selectedMode, pal.accent, function(m) {
+    Player.selectedMode = m; Player.save();
+  });
+
+  // Compact Mode Summary Card
+  const cardY = modeY + 50;
+  const cardH = Math.min(134, Math.max(108, height * 0.21));
+  ctx.fillStyle = pal.cardBg;
+  roundRect(ctx, cx - wMain / 2, cardY, wMain, cardH, 20); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.2; ctx.stroke();
+
+  let mDesc1 = "Endless score rush + Ghost race + fresh dares";
+  let mDesc2 = "Best: " + Player.bestScore + "  |  Ghost Wins: " + Player.ghostWins;
+  let playLabel = "PLAY CLASSIC";
+  let ctaColor = pal.accent;
+
+  if (Player.selectedMode === "BLITZ") {
+    mDesc1 = "60-second sprint. Miss = -3s penalty!";
+    mDesc2 = "Blitz Best: " + Player.stats.bestBlitz + "  |  5x streak = +0.8s";
+    playLabel = "PLAY BLITZ 60S"; ctaColor = "#facc15";
+  } else if (Player.selectedMode === "ZEN") {
+    mDesc1 = "No timer stress. 3 hearts. Chill audio.";
+    mDesc2 = "Zen Best: " + Player.stats.bestZen + "  |  Perfect warm-up";
+    playLabel = "PLAY ZEN MODE"; ctaColor = "#34d399";
+  } else if (Player.selectedMode === "DAILY") {
+    mDesc1 = "Same seed worldwide: " + getTodayKey();
+    mDesc2 = "Today's Best: " + Player.stats.bestDaily + "  |  +40 C Reward";
+    playLabel = "PLAY DAILY RUN"; ctaColor = pal.ghost;
+  }
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = pal.green; ctx.beginPath(); ctx.arc(cx - wMain / 2 + 24, cardY + 28, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e2e8f0"; ctx.font = "800 12px sans-serif";
+  ctx.fillText(Player.colorblind ? "BLUE: MATCH ARROW" : "GREEN: MATCH ARROW", cx - wMain / 2 + 39, cardY + 29);
+
+  ctx.fillStyle = pal.red; ctx.beginPath(); ctx.arc(cx - wMain / 2 + 24, cardY + 54, 6.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillText(Player.colorblind ? "ORANGE: OPPOSITE ARROW" : "RED: OPPOSITE ARROW", cx - wMain / 2 + 39, cardY + 55);
+
+  const dMod = getDailyModifier();
+  ctx.textAlign = "center";
+  ctx.fillStyle = dMod.col; ctx.font = "800 10px sans-serif";
+  ctx.fillText((APP_CONFIG.eventBanner || ("TODAY: " + dMod.name + "  -  " + dMod.desc)), cx, cardY + cardH - 35);
+  ctx.fillStyle = "#facc15"; ctx.font = "800 11.5px sans-serif";
+  ctx.fillText(mDesc2 + "  |  S" + getSeasonTier(), cx, cardY + cardH - 15);
+
+  // Primary Play CTA
+  const navY = height - botPad - 46;
+  const playW = Math.min(width - 52, 272);
+  const playY = cardY + cardH + clamp(Math.round((navY - (cardY + cardH) - 54) * 0.35), 18, 68);
+  ctx.save();
+  if (!Player.reducedMotion) { ctx.shadowColor = ctaColor; ctx.shadowBlur = 20; }
+  drawPillButton(cx - playW / 2, playY, playW, 54, ctaColor, playLabel, "#030611", null, 18, function() {
+    launchMode(Player.selectedMode, null);
+  });
+  ctx.restore();
+
+  // Optional native Remove Ads chip (only shown when real Play Billing is enabled)
+  if (Player.hasNativeIAP()) {
+    drawPillButton(cx - 58, playY + 62, 116, 26, "rgba(56,189,248,0.16)", "REMOVE ADS", "#38bdf8", "rgba(56,189,248,0.5)", 10, function() {
+      Player.buyRemoveAds();
+    });
+  }
+
+  // Clean 4-item Bottom Nav Dock
+  const gap = 8;
+  const nw = (wMain - gap * 3) / 4;
+  const navs = [
+    { id: "GHOST_HUB", label: "GHOST", col: pal.ghost, dot: false },
+    { id: "SHOP", label: "SHOP", col: "#ffffff", dot: false },
+    { id: "GOALS", label: "GOALS", col: "#ffffff", dot: Quests.hasClaimable() || hasClaimableSeasonReward() },
+    { id: "RANK", label: "RANK", col: "#ffffff", dot: false }
+  ];
+  for (let i = 0; i < navs.length; i++) {
+    const nx = cx - wMain / 2 + i * (nw + gap);
+    const nv = navs[i];
+    drawPillButton(nx, navY, nw, 42, "rgba(15, 23, 42, 0.88)", nv.label, nv.col, nv.dot ? "#facc15" : "rgba(255,255,255,0.16)", 12, function() {
+      setState(nv.id, 100);
+    });
+    if (nv.dot) {
+      ctx.fillStyle = "#facc15"; ctx.beginPath(); ctx.arc(nx + nw - 6, navY + 6, 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+}
+
+function drawTutorialScreen(now, pal, topY, botPad, cx) {
+  drawPillButton(width - safeRight - 82, topY, 68, 32, "rgba(255,255,255,0.1)", "SKIP", "#cbd5e1", "rgba(255,255,255,0.2)", 11, function() {
+    Player.tutorialDone = true; Player.save(); setState("MENU", 100);
+  });
+
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = pal.accent; ctx.font = "900 12px sans-serif";
+  ctx.fillText("QUICK PRACTICE  (" + (tutStep + 1) + " / 3)", cx, topY + 56);
+
+  const steps = [
+    { isGreen: true, isGold: false, fake: "LEFT", arrowDir: 1, title: "SWIPE RIGHT", sub: "Green matches the arrow. Ignore 'LEFT'!", hintDx: 1, hintDy: 0 },
+    { isGreen: false, isGold: false, fake: "UP", arrowDir: 0, title: "SWIPE DOWN", sub: "Red means OPPOSITE of the arrow!", hintDx: 0, hintDy: 1 },
+    { isGreen: true, isGold: true, fake: "DOWN", arrowDir: 3, title: "SWIPE LEFT", sub: "Golden bonus card! Worth +3 extra coins.", hintDx: -1, hintDy: 0 }
+  ];
+  const st = steps[tutStep];
+  const col = st.isGold ? "#facc15" : (st.isGreen ? pal.green : pal.red);
+
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 26px sans-serif";
+  ctx.fillText(st.title, cx, topY + 88);
+  ctx.fillStyle = "#cbd5e1"; ctx.font = "700 13px sans-serif";
+  ctx.fillText(st.sub, cx, topY + 116);
+
+  // Card
+  const cardW = Math.min(width - 48, 320), cardH = Math.min(height * 0.40, 290);
+  const shakeX = tutShake > 0 ? (Math.random() - 0.5) * tutShake : 0;
+  if (tutShake > 0) tutShake *= 0.85;
+
+  const cy = height * 0.54;
+  ctx.save(); ctx.translate(cx + shakeX, cy);
+  ctx.fillStyle = pal.cardBg;
+  roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 28); ctx.fill();
+  ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.stroke();
+
+  ctx.fillStyle = "rgba(255,255,255,0.08)";
+  roundRect(ctx, -cardW / 2 + 18, -cardH / 2 + 16, cardW - 36, 38, 14); ctx.fill();
+  ctx.fillStyle = col; ctx.font = "900 13px sans-serif";
+  ctx.fillText(st.isGold ? "GOLDEN BONUS (+3 C)" : (st.isGreen ? pal.matchLabel : pal.oppLabel), 0, -cardH / 2 + 35);
+
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 44px sans-serif";
+  ctx.fillText(st.fake, 0, -14);
+  drawStudioArrow(0, cardH * 0.22, DIRS[st.arrowDir].angle, col, 0.9);
+  ctx.restore();
+
+  // Animated swipe indicator dot
+  const phase = (now % 1100) / 1100;
+  const dist = phase * 58;
+  const hx = cx + st.hintDx * (dist - 24);
+  const hy = height - botPad - 64 + st.hintDy * (dist - 24);
+  ctx.save(); ctx.globalAlpha = 1 - Math.abs(phase - 0.5) * 1.4;
+  ctx.fillStyle = col; ctx.beginPath(); ctx.arc(hx, hy, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = "#94a3b8"; ctx.font = "800 11px sans-serif";
+  ctx.fillText("SWIPE TO PRACTICE", cx, height - botPad - 12);
+}
+
+function drawDailyCalendar(pal, topY, botPad, cx) {
+  drawPillButton(width - safeRight - 88, topY, 72, 34, "rgba(255,255,255,0.1)", "BACK", "#e2e8f0", "rgba(255,255,255,0.2)", 12, function() {
+    setState("MENU", 100);
+  });
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#facc15"; ctx.font = "900 26px sans-serif";
+  ctx.fillText("7-DAY REWARDS", cx, topY + 62);
+  ctx.fillStyle = "#94a3b8"; ctx.font = "700 12px sans-serif";
+  ctx.fillText("Play daily for bigger coin bonuses & booster kits!", cx, topY + 90);
+
+  const claimable = canClaimDailyLogin();
+  const nextD = getNextLoginDay();
+  const gridW = Math.min(width - 36, 342);
+  const gap = 8;
+  const tileW = (gridW - gap * 2) / 3;
+  const tileH = 74;
+  const startX = cx - gridW / 2;
+  const startY = topY + 124;
+
+  for (let i = 0; i < 6; i++) {
+    const rw = DAILY_REWARDS[i];
+    const col = i % 3, row = Math.floor(i / 3);
+    const tx = startX + col * (tileW + gap);
+    const ty = startY + row * (tileH + gap);
+    const done = rw.day < nextD || (!claimable && rw.day <= Player.loginDay);
+    const isNow = claimable && rw.day === nextD;
+
+    ctx.fillStyle = isNow ? "rgba(250,204,21,0.18)" : (done ? "rgba(16,185,129,0.14)" : "rgba(15,23,42,0.88)");
+    roundRect(ctx, tx, ty, tileW, tileH, 14); ctx.fill();
+    ctx.strokeStyle = isNow ? "#facc15" : (done ? "#10b981" : "rgba(255,255,255,0.12)");
+    ctx.lineWidth = isNow ? 2 : 1.2; ctx.stroke();
+
+    ctx.fillStyle = "#94a3b8"; ctx.font = "800 11px sans-serif";
+    ctx.fillText("DAY " + rw.day, tx + tileW / 2, ty + 20);
+    ctx.fillStyle = done ? "#10b981" : "#facc15"; ctx.font = "900 15px sans-serif";
+    ctx.fillText(done ? "DONE" : rw.label, tx + tileW / 2, ty + 48);
+  }
+
+  // Day 7 Big Banner
+  const d7Y = startY + (tileH + gap) * 2;
+  const d7Now = claimable && nextD === 7;
+  const d7Done = !claimable && Player.loginDay === 7;
+  ctx.fillStyle = d7Now ? "rgba(250,204,21,0.2)" : "rgba(15,23,42,0.9)";
+  roundRect(ctx, startX, d7Y, gridW, 74, 16); ctx.fill();
+  ctx.strokeStyle = d7Now ? "#facc15" : (d7Done ? "#10b981" : "rgba(192,132,252,0.45)"); ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = "#c084fc"; ctx.font = "900 13px sans-serif";
+  ctx.fillText("DAY 7 GRAND BONUS", cx, d7Y + 24);
+  ctx.fillStyle = d7Done ? "#10b981" : "#facc15"; ctx.font = "900 16px sans-serif";
+  ctx.fillText(d7Done ? "CLAIMED" : "350 C + SHIELD + SLOW + SKIP", cx, d7Y + 50);
+
+  const btnY = Math.min(height - botPad - 64, d7Y + 104);
+  drawPillButton(cx - 125, btnY, 250, 52, claimable ? "#facc15" : "#334155", claimable ? ("CLAIM DAY " + nextD) : "COME BACK TOMORROW", claimable ? "#030611" : "#94a3b8", null, 15, function() {
+    if (claimDailyLogin()) setState("MENU", 160);
+  });
+}
+
+function drawGhostHub(pal, topY, botPad, cx) {
+  drawPillButton(width - safeRight - 88, topY, 72, 34, "rgba(255,255,255,0.1)", "BACK", "#e2e8f0", "rgba(255,255,255,0.2)", 12, function() {
+    setState("MENU", 100);
+  });
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = pal.ghost; ctx.font = "900 25px sans-serif";
+  ctx.fillText("GHOST ARENA", cx, topY + 56);
+  ctx.fillStyle = "#94a3b8"; ctx.font = "700 11px sans-serif";
+  ctx.fillText("Offline Async Race  |  Wins: " + Player.ghostWins, cx, topY + 80);
+
+  const wBox = Math.min(width - 36, 340), lx = cx - wBox / 2;
+  const tagY = topY + 104;
+  ctx.fillStyle = "rgba(15,23,42,0.88)";
+  roundRect(ctx, lx, tagY, wBox, 52, 15); ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.textAlign = "left"; ctx.fillStyle = "#94a3b8"; ctx.font = "800 10px sans-serif";
+  ctx.fillText("YOUR TAG", lx + 16, tagY + 17);
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 16px sans-serif";
+  ctx.fillText(Player.playerTag, lx + 16, tagY + 36);
+  drawPillButton(lx + wBox - 82, tagY + 10, 70, 32, "rgba(56,189,248,0.16)", "EDIT", pal.accent, pal.accent, 11, function() {
+    openInputModal("PLAYER TAG", "Up to 10 letters/numbers", "YOURNAME", Player.playerTag, function(val) {
+      Player.playerTag = sanitizeTag(val); Player.save(); showToast("Tag saved: " + Player.playerTag, "#10b981");
+    });
+  });
+
+  const modes = [
+    { id: "RIVAL", title: "AUTO RIVAL BOT", desc: "Fresh offline ghost matched to your pace" },
+    { id: "PERSONAL", title: "YOUR PERSONAL BEST", desc: Player.personalGhost ? ("Race your " + Player.personalGhost.score + " card best") : "Play Classic once to record" },
+    { id: "FRIEND", title: "FRIEND GHOST", desc: Player.friendGhost ? (Player.friendGhost.name + " (" + Player.friendGhost.score + " cards)") : "Paste a BL1-... code below" }
+  ];
+  modes.forEach(function(m, i) {
+    const my = tagY + 66 + i * 62;
+    const sel = Player.ghostPref === m.id;
+    ctx.fillStyle = sel ? "rgba(192,132,252,0.18)" : "rgba(15,23,42,0.88)";
+    roundRect(ctx, lx, my, wBox, 54, 15); ctx.fill();
+    ctx.strokeStyle = sel ? pal.ghost : "rgba(255,255,255,0.12)"; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
+    drawGhostIcon(lx + 26, my + 27, 9, sel ? pal.ghost : "#64748b");
+    ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "800 13px sans-serif";
+    ctx.fillText(m.title, lx + 48, my + 19);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "700 11px sans-serif";
+    ctx.fillText(m.desc, lx + 48, my + 37);
+    ctx.textAlign = "right"; ctx.fillStyle = sel ? pal.ghost : "#64748b"; ctx.font = "900 11px sans-serif";
+    ctx.fillText(sel ? "ACTIVE" : "USE", lx + wBox - 14, my + 27);
+    registerButton(lx, my, wBox, 54, function() {
+      if (m.id === "PERSONAL" && !Player.personalGhost) { showToast("Set a Classic best score first!", "#94a3b8"); return; }
+      if (m.id === "FRIEND" && !Player.friendGhost) { showToast("Paste a friend's code first!", "#94a3b8"); return; }
+      Player.ghostPref = m.id; Player.save(); showToast("Rival: " + m.title, pal.ghost);
+    });
+  });
+
+  const actY = Math.min(height - botPad - 110, tagY + 262);
+  const half = (wBox - 10) / 2;
+  drawPillButton(lx, actY, half, 44, "rgba(250,204,21,0.16)", "COPY MY CODE", "#facc15", "#facc15", 12, copyMyGhostCode);
+  drawPillButton(lx + half + 10, actY, half, 44, "rgba(56,189,248,0.16)", "PASTE CODE", pal.accent, pal.accent, 12, function() {
+    openInputModal("IMPORT GHOST", "Paste a friend's BL1-... challenge code:", "BL1-...", "", function(val) {
+      const parsed = decodeGhostCode(val);
+      if (!parsed) { showToast("Invalid Ghost code!", "#f43f5e"); return; }
+      Player.friendGhost = parsed; Player.ghostPref = "FRIEND"; Player.save();
+      showToast("Loaded " + parsed.name + " (" + parsed.score + ")!", "#10b981");
+      launchMode("CLASSIC", parsed);
+    });
+  });
+  drawPillButton(cx - 125, actY + 56, 250, 48, pal.ghost, "RACE SELECTED GHOST", "#030611", null, 14, function() {
+    launchMode("CLASSIC", null);
+  });
+}
+
+function drawShopScreen(pal, topY, botPad, cx) {
+  drawPillButton(width - safeRight - 88, topY, 72, 34, "rgba(255,255,255,0.1)", "BACK", "#e2e8f0", "rgba(255,255,255,0.2)", 12, function() {
+    setState("MENU", 100);
+  });
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 25px sans-serif";
+  ctx.fillText("SHOP", cx, topY + 54);
+
+  const wBox = Math.min(width - 36, 344), lx = cx - wBox / 2;
+  drawTabStrip(topY + 80, wBox, [
+    { id: "ITEMS", label: "ITEMS" },
+    { id: "PERKS", label: "PERKS" },
+    { id: "THEMES", label: "THEMES" },
+    { id: "TRAILS", label: "TRAILS" }
+  ], shopTab, pal.accent, function(t) { shopTab = t; });
+
+  const startY = topY + 134;
+  if (shopTab === "ITEMS") {
+    const items = [
+      { key: "shield", name: "SHIELD", owned: Player.shields, desc: "Blocks 1 wrong swipe or timeout", cost: APP_CONFIG.shieldCost, col: pal.accent },
+      { key: "slow", name: "SLOW-MO", owned: Player.slowMos, desc: "Slows timer (or freezes Blitz 5s)", cost: APP_CONFIG.slowCost, col: "#facc15" },
+      { key: "skip", name: "AUTO SKIP", owned: Player.skips, desc: "Instant solve & keeps streak alive", cost: APP_CONFIG.skipCost, col: "#c084fc" },
+      { key: "bundle", name: "STARTER PACK", owned: -1, desc: "1 Shield + 1 Slow + 1 Skip (Save 30C)", cost: APP_CONFIG.bundleCost, col: "#10b981" }
+    ];
+    items.forEach(function(it, i) {
+      const iy = startY + i * 74;
+      ctx.fillStyle = "rgba(15,23,42,0.88)";
+      roundRect(ctx, lx, iy, wBox, 64, 16); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.2; ctx.stroke();
+      if (it.key === "shield") drawShieldIcon(lx + 26, iy + 32, 11, it.col);
+      else if (it.key === "slow") drawClockIcon(lx + 26, iy + 32, 11, it.col);
+      else if (it.key === "skip") drawSkipIcon(lx + 26, iy + 32, 10, it.col);
+      else drawCoinIcon(lx + 26, iy + 32, 11);
+
+      ctx.textAlign = "left"; ctx.fillStyle = "#ffffff"; ctx.font = "900 13px sans-serif";
+      ctx.fillText(it.name + (it.owned >= 0 ? ("  (x" + it.owned + ")") : ""), lx + 48, iy + 22);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "600 11px sans-serif";
+      ctx.fillText(it.desc, lx + 48, iy + 43);
+
+      drawPillButton(lx + wBox - 80, iy + 15, 68, 34, "rgba(250,204,21,0.18)", it.cost + " C", "#facc15", "#facc15", 11, function() {
+        if (!Player.spendCoins(it.cost)) { showToast("Need " + it.cost + " coins!", "#f43f5e"); return; }
+        if (it.key === "shield") Player.shields++;
+        else if (it.key === "slow") Player.slowMos++;
+        else if (it.key === "skip") Player.skips++;
+        else { Player.shields++; Player.slowMos++; Player.skips++; }
+        Player.save(); sfxCoin(); showToast(it.name + " purchased!", "#10b981");
+      });
+    });
+  } else if (shopTab === "THEMES") {
+    const rowH = Math.min(60, Math.max(46, (height - botPad - startY - 12) / THEMES.length - 8));
+    THEMES.forEach(function(thm, idx) {
+      const ry = startY + idx * (rowH + 8);
+      const unl = Player.unlockedThemes.indexOf(idx) !== -1;
+      const sel = Player.selectedTheme === idx;
+      ctx.fillStyle = sel ? "rgba(56,189,248,0.16)" : "rgba(15,23,42,0.88)";
+      roundRect(ctx, lx, ry, wBox, rowH, 14); ctx.fill();
+      ctx.strokeStyle = sel ? thm.accent : "rgba(255,255,255,0.12)"; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
+
+      ctx.fillStyle = thm.green; ctx.beginPath(); ctx.arc(lx + 24, ry + rowH / 2, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = thm.red; ctx.beginPath(); ctx.arc(lx + 38, ry + rowH / 2, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#ffffff"; ctx.font = "800 13px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(thm.name, lx + 58, ry + rowH / 2 + 1);
+      ctx.textAlign = "right"; ctx.font = "900 11px sans-serif";
+      ctx.fillStyle = sel ? "#10b981" : (unl ? "#38bdf8" : "#facc15");
+      ctx.fillText(sel ? "ACTIVE" : (unl ? "EQUIP" : thm.price + " C"), lx + wBox - 16, ry + rowH / 2 + 1);
+
+      registerButton(lx, ry, wBox, rowH, function() {
+        if (unl) { Player.selectedTheme = idx; Player.save(); showToast(thm.name + " equipped!", thm.accent); }
+        else if (Player.spendCoins(thm.price)) {
+          Player.unlockedThemes.push(idx); Player.selectedTheme = idx; Player.save(); sfxCoin();
+          showToast(thm.name + " unlocked!", "#10b981"); checkTrophies();
+        } else showToast("Need " + thm.price + " coins!", "#f43f5e");
+      });
+    });
+  } else if (shopTab === "PERKS") {
+    PERKS.forEach(function(pk, idx) {
+      const lv = Player.perks[pk.key] || 0;
+      const maxed = lv >= pk.maxLv;
+      const cost = getPerkCost(pk, lv);
+      const iy = startY + idx * 82;
+      ctx.fillStyle = "rgba(15,23,42,0.88)";
+      roundRect(ctx, lx, iy, wBox, 70, 16); ctx.fill();
+      ctx.strokeStyle = maxed ? "#10b981" : pk.col; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 13px sans-serif";
+      ctx.fillText(pk.name + "  LV." + lv + "/" + pk.maxLv, lx + 16, iy + 22);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "600 10.5px sans-serif";
+      ctx.fillText(pk.desc, lx + 16, iy + 40);
+      // Level pips
+      for (let p = 0; p < pk.maxLv; p++) {
+        ctx.fillStyle = p < lv ? pk.col : "rgba(255,255,255,0.12)";
+        roundRect(ctx, lx + 16 + p * 22, iy + 52, 18, 6, 3); ctx.fill();
+      }
+      drawPillButton(lx + wBox - 86, iy + 18, 74, 34, maxed ? "#334155" : "rgba(250,204,21,0.18)",
+        maxed ? "MAX" : (cost + " C"), maxed ? "#10b981" : "#facc15", maxed ? null : "#facc15", 11, function() {
+          if (maxed) return;
+          if (!Player.spendCoins(cost)) { showToast("Need " + cost + " coins!", "#f43f5e"); return; }
+          Player.perks[pk.key] = lv + 1;
+          Player.save(); sfxFanfare();
+          trackEvent("perk_upgrade", { perk: pk.key, lv: lv + 1 });
+          showToast(pk.name + " upgraded to Lv." + (lv + 1) + "!", pk.col);
+        });
+    });
+  } else {
+    TRAILS.forEach(function(tr, idx) {
+      const ry = startY + idx * 72;
+      const unl = Player.unlockedTrails.indexOf(idx) !== -1;
+      const sel = Player.selectedTrail === idx;
+      ctx.fillStyle = sel ? "rgba(56,189,248,0.16)" : "rgba(15,23,42,0.88)";
+      roundRect(ctx, lx, ry, wBox, 62, 16); ctx.fill();
+      ctx.strokeStyle = sel ? pal.accent : "rgba(255,255,255,0.12)"; ctx.lineWidth = sel ? 2 : 1.2; ctx.stroke();
+
+      // Small swatch line
+      ctx.strokeStyle = idx === 3 ? "#facc15" : (idx === 2 ? "#fb923c" : (idx === 1 ? "#c084fc" : pal.accent));
+      ctx.lineWidth = 4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(lx + 18, ry + 36); ctx.lineTo(lx + 42, ry + 26); ctx.stroke();
+
+      ctx.fillStyle = "#ffffff"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(tr.name, lx + 56, ry + 22);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "600 11px sans-serif";
+      ctx.fillText(tr.desc, lx + 56, ry + 42);
+      ctx.textAlign = "right"; ctx.font = "900 11px sans-serif";
+      ctx.fillStyle = sel ? "#10b981" : (unl ? "#38bdf8" : "#facc15");
+      ctx.fillText(sel ? "ACTIVE" : (unl ? "EQUIP" : tr.price + " C"), lx + wBox - 16, ry + 32);
+
+      registerButton(lx, ry, wBox, 62, function() {
+        if (unl) { Player.selectedTrail = idx; Player.save(); showToast(tr.name + " trail equipped!", pal.accent); }
+        else if (Player.spendCoins(tr.price)) {
+          Player.unlockedTrails.push(idx); Player.selectedTrail = idx; Player.save(); sfxCoin();
+          showToast(tr.name + " unlocked!", "#10b981"); checkTrophies();
+        } else showToast("Need " + tr.price + " coins!", "#f43f5e");
+      });
+    });
+  }
+}
+
+function drawGoalsScreen(pal, topY, botPad, cx) {
+  drawPillButton(width - safeRight - 88, topY, 72, 34, "rgba(255,255,255,0.1)", "BACK", "#e2e8f0", "rgba(255,255,255,0.2)", 12, function() {
+    setState("MENU", 100);
+  });
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 25px sans-serif";
+  ctx.fillText("GOALS", cx, topY + 54);
+
+  const wBox = Math.min(width - 36, 344), lx = cx - wBox / 2;
+  drawTabStrip(topY + 80, wBox, [
+    { id: "QUESTS", label: "QUESTS" },
+    { id: "SEASON", label: "SEASON " + APP_CONFIG.seasonId },
+    { id: "TROPHIES", label: "TROPHIES" }
+  ], goalsTab, pal.accent, function(t) { goalsTab = t; });
+
+  const startY = topY + 134;
+  if (goalsTab === "QUESTS") {
+    const list = [
+      { label: "Play 3 matches today", cur: Math.min(3, Quests.playCount), max: 3 },
+      { label: "Beat 1 Ghost today", cur: Math.min(1, Quests.ghostWinsToday), max: 1 },
+      { label: "Hit a streak of 8 today", cur: Math.min(8, Quests.bestStreakToday), max: 8 }
+    ];
+    list.forEach(function(q, i) {
+      const qy = startY + i * 82;
+      const done = q.cur >= q.max;
+      ctx.fillStyle = "rgba(15,23,42,0.88)";
+      roundRect(ctx, lx, qy, wBox, 70, 16); ctx.fill();
+      ctx.strokeStyle = done ? "#10b981" : "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.textAlign = "left"; ctx.fillStyle = done ? "#10b981" : "#ffffff"; ctx.font = "800 13px sans-serif";
+      ctx.fillText(q.label, lx + 16, qy + 24);
+      ctx.textAlign = "right"; ctx.fillStyle = done ? "#10b981" : "#94a3b8"; ctx.font = "800 12px sans-serif";
+      ctx.fillText(done ? "DONE" : q.cur + " / " + q.max, lx + wBox - 16, qy + 24);
+      ctx.fillStyle = "rgba(255,255,255,0.1)"; roundRect(ctx, lx + 16, qy + 44, wBox - 32, 10, 5); ctx.fill();
+      ctx.fillStyle = done ? "#10b981" : pal.accent;
+      roundRect(ctx, lx + 16, qy + 44, Math.max(8, (wBox - 32) * (q.cur / q.max)), 10, 5); ctx.fill();
+    });
+
+    const canClaim = Quests.hasClaimable();
+    drawPillButton(cx - 125, startY + 266, 250, 52, Quests.claimed ? "#334155" : (canClaim ? "#facc15" : "rgba(255,255,255,0.1)"),
+      Quests.claimed ? "CLAIMED TODAY" : (canClaim ? "CLAIM +" + APP_CONFIG.questRewardCoins + " C" : "FINISH ALL 3 QUESTS"),
+      canClaim ? "#030611" : "#94a3b8", null, 15, function() {
+        if (canClaim) {
+          Quests.claimed = true; Quests.save();
+          Player.addCoins(APP_CONFIG.questRewardCoins);
+          showToast("Claimed +" + APP_CONFIG.questRewardCoins + " coins!", "#facc15");
+        } else if (!Quests.claimed) showToast("Complete all 3 daily quests first!", "#94a3b8");
+      });
+  } else if (goalsTab === "SEASON") {
+    const curTier = getSeasonTier();
+    ctx.textAlign = "left"; ctx.fillStyle = "#facc15"; ctx.font = "900 12px sans-serif";
+    ctx.fillText(APP_CONFIG.seasonName + "  |  TIER " + curTier + "/12", lx + 4, startY - 4);
+    ctx.textAlign = "right"; ctx.fillStyle = "#94a3b8"; ctx.font = "700 10px sans-serif";
+    ctx.fillText(Player.seasonXp + " XP  |  " + getSeasonDaysLeft() + "d left", lx + wBox - 4, startY - 4);
+
+    // 3x4 grid of 12 Season tiers
+    const cols = 3, gap = 7;
+    const cw = (wBox - gap * 2) / 3;
+    const ch = Math.min(72, Math.max(54, (height - botPad - startY - 68) / 4 - gap));
+    for (let i = 0; i < SEASON_TIERS.length; i++) {
+      const st = SEASON_TIERS[i];
+      const unlocked = curTier >= st.t;
+      const freeDone = Player.seasonClaimedFree.indexOf(st.t) !== -1;
+      const proDone = Player.seasonClaimedPro.indexOf(st.t) !== -1;
+      const canClaim = unlocked && (!freeDone || (Player.seasonPassOwned && !proDone));
+      const tx = lx + (i % cols) * (cw + gap);
+      const ty = startY + 14 + Math.floor(i / cols) * (ch + gap);
+
+      ctx.fillStyle = canClaim ? "rgba(250,204,21,0.2)" : (freeDone ? "rgba(16,185,129,0.12)" : "rgba(15,23,42,0.88)");
+      roundRect(ctx, tx, ty, cw, ch, 12); ctx.fill();
+      ctx.strokeStyle = canClaim ? "#facc15" : (unlocked ? "#10b981" : "rgba(255,255,255,0.12)");
+      ctx.lineWidth = canClaim ? 2 : 1; ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#94a3b8"; ctx.font = "800 9px sans-serif";
+      ctx.fillText("T" + st.t + " (" + st.xp + " XP)", tx + cw / 2, ty + 14);
+      ctx.fillStyle = canClaim ? "#facc15" : (freeDone ? "#10b981" : "#f8fafc");
+      ctx.font = "900 11px sans-serif";
+      ctx.fillText(canClaim ? "CLAIM!" : (freeDone ? "OK" : st.label), tx + cw / 2, ty + ch * 0.54);
+      ctx.fillStyle = Player.seasonPassOwned ? (proDone ? "#10b981" : "#c084fc") : "#475569";
+      ctx.font = "700 8px sans-serif";
+      ctx.fillText(Player.seasonPassOwned ? (proDone ? "PRO OK" : "PRO READY") : "PRO LOCKED", tx + cw / 2, ty + ch - 10);
+
+      registerButton(tx, ty, cw, ch, function() {
+        if (!unlocked) { showToast("Earn " + st.xp + " XP to unlock Tier " + st.t, "#94a3b8"); return; }
+        let claimedAny = false;
+        if (!freeDone) {
+          Player.seasonClaimedFree.push(st.t); grantBundleObj(st.free); claimedAny = true;
+        }
+        if (Player.seasonPassOwned && !proDone) {
+          Player.seasonClaimedPro.push(st.t); grantBundleObj(st.pro); claimedAny = true;
+        }
+        if (claimedAny) {
+          Player.save(); sfxFanfare(); showToast("Tier " + st.t + " reward claimed!", "#facc15");
+        } else {
+          showToast(Player.seasonPassOwned ? "Already claimed!" : "Free tier claimed!", "#94a3b8");
+        }
+      });
+    }
+    const proBtnY = startY + 20 + 4 * (ch + gap);
+    if (Player.hasNativeIAP() && !Player.seasonPassOwned) {
+      drawPillButton(cx - 115, proBtnY, 230, 38, "#c084fc", "UNLOCK PRO PASS", "#030611", null, 12, function() {
+        Player.purchaseProduct("season_pass");
+      });
+    } else {
+      ctx.textAlign = "center"; ctx.fillStyle = "#64748b"; ctx.font = "700 10px sans-serif";
+      ctx.fillText(Player.seasonPassOwned ? "PRO PASS ACTIVE - DOUBLE TRACK ON" : "PRO TRACK UNLOCKS POST-LAUNCH", cx, Math.min(height - botPad - 8, proBtnY + 14));
+    }
+  } else {
+    // 2-column compact Trophy Grid (all 12 fit nicely!)
+    const cols = 2, gap = 8;
+    const cw = (wBox - gap) / 2;
+    const rows = Math.ceil(TROPHIES.length / 2);
+    const ch = Math.min(62, Math.max(48, (height - botPad - startY - 8) / rows - gap));
+    for (let i = 0; i < TROPHIES.length; i++) {
+      const tr = TROPHIES[i];
+      const done = Player.unlockedTrophies.indexOf(tr.id) !== -1;
+      const p = tr.prog();
+      const tx = lx + (i % cols) * (cw + gap);
+      const ty = startY + Math.floor(i / cols) * (ch + gap);
+      ctx.fillStyle = done ? "rgba(250,204,21,0.14)" : "rgba(15,23,42,0.85)";
+      roundRect(ctx, tx, ty, cw, ch, 12); ctx.fill();
+      ctx.strokeStyle = done ? "#facc15" : "rgba(255,255,255,0.1)"; ctx.lineWidth = done ? 1.5 : 1; ctx.stroke();
+
+      ctx.textAlign = "left";
+      ctx.fillStyle = done ? "#facc15" : "#e2e8f0"; ctx.font = "900 10px sans-serif";
+      ctx.fillText(tr.name, tx + 10, ty + ch * 0.34);
+      ctx.fillStyle = "#94a3b8"; ctx.font = "600 9px sans-serif";
+      ctx.fillText(tr.desc, tx + 10, ty + ch * 0.64);
+      ctx.textAlign = "right";
+      ctx.fillStyle = done ? "#10b981" : "#64748b"; ctx.font = "900 9px sans-serif";
+      ctx.fillText(done ? "DONE" : (Math.min(p[0], p[1]) + "/" + p[1]), tx + cw - 8, ty + ch * 0.34);
+    }
+  }
+}
+
+function drawRankScreen(pal, topY, botPad, cx) {
+  drawPillButton(width - safeRight - 88, topY, 72, 34, "rgba(255,255,255,0.1)", "BACK", "#e2e8f0", "rgba(255,255,255,0.2)", 12, function() {
+    setState("MENU", 100);
+  });
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 25px sans-serif";
+  ctx.fillText("RANK & CAREER", cx, topY + 54);
+
+  const wBox = Math.min(width - 36, 344), lx = cx - wBox / 2;
+  drawTabStrip(topY + 80, wBox, [
+    { id: "TOP10", label: "MY TOP 10" },
+    { id: "LADDER", label: APP_CONFIG.cloudEnabled ? "GLOBAL" : "LADDER" },
+    { id: "STATS", label: "CAREER" }
+  ], rankTab, pal.accent, function(t) { rankTab = t; });
+
+  if (rankTab === "TOP10") {
+    drawTabStrip(topY + 128, wBox, [
+      { id: "CLASSIC", label: "CLASSIC" },
+      { id: "BLITZ", label: "BLITZ" },
+      { id: "ZEN", label: "ZEN" },
+      { id: "DAILY", label: "DAILY" }
+    ], rankMode, "#facc15", function(m) { rankMode = m; });
+
+    const list = (Player.board && Player.board[rankMode]) ? Player.board[rankMode] : [];
+    const ry0 = topY + 178;
+    const rowH = Math.min(36, Math.max(28, (height - botPad - ry0 - 16) / 10 - 4));
+    if (list.length === 0) {
+      ctx.fillStyle = "rgba(15,23,42,0.85)";
+      roundRect(ctx, lx, ry0, wBox, 90, 16); ctx.fill();
+      ctx.fillStyle = "#94a3b8"; ctx.font = "700 13px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("No scores in " + rankMode + " yet.", cx, ry0 + 36);
+      ctx.fillStyle = pal.accent; ctx.font = "800 11px sans-serif";
+      ctx.fillText("Play a match to claim #1!", cx, ry0 + 60);
+    } else {
+      for (let i = 0; i < Math.min(10, list.length); i++) {
+        const entry = list[i];
+        const y = ry0 + i * (rowH + 4);
+        ctx.fillStyle = i === 0 ? "rgba(250,204,21,0.16)" : "rgba(15,23,42,0.84)";
+        roundRect(ctx, lx, y, wBox, rowH, 10); ctx.fill();
+        ctx.textAlign = "left";
+        ctx.fillStyle = i < 3 ? "#facc15" : "#94a3b8"; ctx.font = "900 12px sans-serif";
+        ctx.fillText("#" + (i + 1), lx + 12, y + rowH / 2 + 1);
+        ctx.fillStyle = "#ffffff"; ctx.font = "800 12px sans-serif";
+        ctx.fillText(entry.tag || "YOU", lx + 46, y + rowH / 2 + 1);
+        ctx.fillStyle = "#64748b"; ctx.font = "700 10px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(entry.date || "", cx + 28, y + rowH / 2 + 1);
+        ctx.textAlign = "right"; ctx.fillStyle = i === 0 ? "#facc15" : pal.accent; ctx.font = "900 13px sans-serif";
+        ctx.fillText(String(entry.score), lx + wBox - 14, y + rowH / 2 + 1);
+      }
+    }
+  } else if (rankTab === "LADDER") {
+    drawTabStrip(topY + 128, wBox, [
+      { id: "CLASSIC", label: "CLASSIC" },
+      { id: "BLITZ", label: "BLITZ" },
+      { id: "ZEN", label: "ZEN" },
+      { id: "DAILY", label: "DAILY" }
+    ], rankMode, "#c084fc", function(m) { rankMode = m; });
+
+    const rows = getRivalLadderRows(rankMode);
+    ctx.textAlign = "center"; ctx.fillStyle = "#94a3b8"; ctx.font = "700 9.5px sans-serif";
+    ctx.fillText(APP_CONFIG.cloudEnabled ? "LIVE GLOBAL LEADERBOARD" : "RIVAL LADDER (OFFLINE BENCHMARK)", cx, topY + 178);
+    const ry0 = topY + 190;
+    const rowH = Math.min(34, Math.max(26, (height - botPad - ry0 - 14) / 10 - 4));
+    for (let i = 0; i < Math.min(10, rows.length); i++) {
+      const en = rows[i], y = ry0 + i * (rowH + 4);
+      ctx.fillStyle = en.isMe ? "rgba(56,189,248,0.22)" : (i === 0 ? "rgba(250,204,21,0.14)" : "rgba(15,23,42,0.84)");
+      roundRect(ctx, lx, y, wBox, rowH, 10); ctx.fill();
+      ctx.textAlign = "left";
+      ctx.fillStyle = i < 3 ? "#facc15" : "#94a3b8"; ctx.font = "900 11px sans-serif";
+      ctx.fillText("#" + (i + 1), lx + 12, y + rowH / 2 + 1);
+      ctx.fillStyle = en.isMe ? "#38bdf8" : "#ffffff"; ctx.font = "800 12px sans-serif";
+      ctx.fillText(en.tag || "RIVAL", lx + 46, y + rowH / 2 + 1);
+      ctx.textAlign = "right"; ctx.fillStyle = en.isMe ? "#38bdf8" : pal.accent; ctx.font = "900 13px sans-serif";
+      ctx.fillText(String(en.score), lx + wBox - 14, y + rowH / 2 + 1);
+    }
+  } else {
+    const s = Player.stats;
+    const totalAns = s.totalCorrect + s.totalWrong;
+    const acc = totalAns > 0 ? Math.round((s.totalCorrect / totalAns) * 100) + "%" : "-";
+    const avg = s.totalCorrect > 0 ? Math.round(s.totalReactionMs / s.totalCorrect) + "ms" : "-";
+    const cells = [
+      ["RUNS PLAYED", String(s.totalRuns)],
+      ["CARDS SWIPED", String(s.totalCorrect)],
+      ["ACCURACY", acc],
+      ["AVG SPEED", avg],
+      ["FASTEST CARD", s.fastestMs > 0 ? (s.fastestMs + "ms") : "-"],
+      ["MAX STREAK", String(s.bestStreakEver)],
+      ["RED CLEARED", String(s.totalRed)],
+      ["GOLD CARDS", String(s.totalGolden)],
+      ["GHOST WINS", String(Player.ghostWins)],
+      ["DARES WON", String(Player.challengesCleared)],
+      ["COINS EARNED", String(s.totalCoinsEarned)],
+      ["LOGIN STREAK", Player.loginDay + "d (Best " + s.longestLoginStreak + "d)"]
+    ];
+    const gap = 8, cw = (wBox - gap) / 2;
+    const sy0 = topY + 132;
+    const ch = Math.min(54, Math.max(42, (height - botPad - sy0 - 12) / 6 - gap));
+    for (let i = 0; i < cells.length; i++) {
+      const tx = lx + (i % 2) * (cw + gap);
+      const ty = sy0 + Math.floor(i / 2) * (ch + gap);
+      ctx.fillStyle = "rgba(15,23,42,0.88)";
+      roundRect(ctx, tx, ty, cw, ch, 12); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.1)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = "left";
+      ctx.fillStyle = "#94a3b8"; ctx.font = "800 9px sans-serif";
+      ctx.fillText(cells[i][0], tx + 12, ty + ch * 0.34);
+      ctx.fillStyle = "#f8fafc"; ctx.font = "900 14px sans-serif";
+      ctx.fillText(cells[i][1], tx + 12, ty + ch * 0.7);
+    }
+  }
+}
+
+function drawSettingsScreen(pal, topY, botPad, cx) {
+  drawPillButton(width - safeRight - 88, topY, 72, 34, "rgba(255,255,255,0.1)", "BACK", "#e2e8f0", "rgba(255,255,255,0.2)", 12, function() {
+    setState("MENU", 100);
+  });
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillStyle = "#ffffff"; ctx.font = "900 25px sans-serif";
+  ctx.fillText("SETTINGS", cx, topY + 54);
+
+  const wBox = Math.min(width - 36, 344), lx = cx - wBox / 2;
+  const rh = Math.min(48, Math.max(40, (height - botPad - topY - 265) / 5 - 6));
+  let y = topY + 90;
+
+  drawToggleRow(lx, y, wBox, rh, "SOUND EFFECTS", "Swipes, chimes, coins & fanfare", Player.soundOn, pal.accent, function() {
+    Player.soundOn = !Player.soundOn; Player.save();
+  }); y += rh + 8;
+  drawToggleRow(lx, y, wBox, rh, "ADAPTIVE MUSIC", "Dynamic pulse & Zen pads", Player.musicOn, pal.accent, function() {
+    Player.musicOn = !Player.musicOn; Player.save();
+  }); y += rh + 8;
+  drawToggleRow(lx, y, wBox, rh, "HAPTICS", "Vibration feedback on swipe", Player.hapticOn, pal.accent, function() {
+    Player.hapticOn = !Player.hapticOn; Player.save();
+  }); y += rh + 8;
+  drawToggleRow(lx, y, wBox, rh, "COLORBLIND MODE", "High-contrast blue/orange + marks", Player.colorblind, "#10b981", function() {
+    Player.colorblind = !Player.colorblind; Player.save();
+  }); y += rh + 8;
+  drawToggleRow(lx, y, wBox, rh, "REDUCED MOTION", "Softens shake, flash & bursts", Player.reducedMotion, "#c084fc", function() {
+    Player.reducedMotion = !Player.reducedMotion; Player.save();
+  }); y += rh + 18;
+
+  const half = (wBox - 10) / 2;
+  drawPillButton(lx, y, half, 42, "rgba(56,189,248,0.16)", "TUTORIAL", pal.accent, pal.accent, 12, startTutorial);
+  drawPillButton(lx + half + 10, y, half, 42, "rgba(255,255,255,0.1)", "PRIVACY INFO", "#e2e8f0", "rgba(255,255,255,0.2)", 12, function() {
+    openInfoModal(
+      "PRIVACY & TERMS (v" + APP_CONFIG.version + ")",
+      APP_CONFIG.title + " stores all scores, coins, boosters, perks, Season progress, ghosts, quests, and settings locally on your device using browser/app storage. No personal data is sent to any external server by this offline v1 build. Ghost codes (BL1-...) and backup codes (BLSV1-...) only encode non-personal game data and are shared only when you copy or send them. Full Privacy Policy: " + APP_CONFIG.privacyUrl
+    );
+  });
+  y += 54;
+
+  drawPillButton(lx, y, half, 40, "rgba(250,204,21,0.14)", "EXPORT SAVE", "#facc15", "#facc15", 11, function() {
+    const code = exportSaveCode();
+    if (!code) { showToast("Export failed", "#f43f5e"); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code)
+        .then(function() { showToast("Backup code copied! Keep it safe.", "#10b981"); })
+        .catch(function() { openInputModal("BACKUP SAVE CODE", "Copy & store this code safely:", code, code, function() {}); });
+    } else {
+      openInputModal("BACKUP SAVE CODE", "Copy & store this code safely:", code, code, function() {});
+    }
+  });
+  drawPillButton(lx + half + 10, y, half, 40, "rgba(16,185,129,0.16)", "IMPORT SAVE", "#10b981", "#10b981", 11, function() {
+    openInputModal("RESTORE BACKUP", "Paste your BLSV1-... backup code:", "BLSV1-...", "", function(val) {
+      if (importSaveCode(val)) {
+        showToast("Progress restored!", "#10b981");
+        trackEvent("save_import", {});
+      } else {
+        showToast("Invalid backup code!", "#f43f5e");
+      }
+    });
+  });
+  y += 50;
+
+  const confirming = performance.now() < resetConfirmUntil;
+  drawPillButton(cx - 120, y, 240, 40, confirming ? "#f43f5e" : "rgba(244,63,94,0.14)",
+    confirming ? "TAP AGAIN TO WIPE ALL" : "RESET LOCAL PROGRESS",
+    confirming ? "#ffffff" : "#fb7185", "rgba(244,63,94,0.5)", 12, function() {
+      if (performance.now() < resetConfirmUntil) {
+        Store.clearAll();
+        location.reload();
+      } else {
+        resetConfirmUntil = performance.now() + 4000;
+        showToast("Tap again within 4s to reset!", "#f43f5e");
+      }
+    });
+
+  ctx.fillStyle = "#475569"; ctx.font = "700 10px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("v" + APP_CONFIG.version + (APP_CONFIG.cloudEnabled ? "  |  Cloud Live" : "  |  Offline-First | Cloud-Ready"), cx, height - botPad - 4);
+}
+
+// =================================================================
+// 15. MASTER RENDER LOOP
+// =================================================================
+let lastNow = performance.now();
+
+function render(now) {
+  const dt = Math.min(Math.max(now - lastNow, 0), 100);
+  lastNow = now;
+  uiButtons = [];
+
+  const pal = getPalette();
+  const topY = safeTop + 12;
+  const botPad = safeBottom + 14;
+  const cx = width / 2;
+
+  // Dynamic Endless Zone Background Gradient
+  const zone = getZone(gameState === "PLAYING" ? score : 0);
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+  bgGrad.addColorStop(0, pal.bg);
+  bgGrad.addColorStop(1, pal.bg2);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Subtle ambient dust (or subtle speedlines in HYPER / OVERDRIVE zones)
+  for (let i = 0; i < ambientDots.length; i++) {
+    const p = ambientDots[i];
+    const mult = (gameState === "PLAYING" && !Player.reducedMotion) ? (1 + zone.idx * 1.4) : 1;
+    p.x += p.vx * dt * mult;
+    p.y += p.vy * dt * mult;
+    if (p.x < 0) p.x = 1; if (p.x > 1) p.x = 0;
+    if (p.y < 0) p.y = 1; if (p.y > 1) p.y = 0;
+    ctx.fillStyle = gameState === "PLAYING" && zone.idx >= 2 ? zone.color : "rgba(148,210,255,0.6)";
+    ctx.globalAlpha = p.alpha;
+    ctx.beginPath(); ctx.arc(p.x * width, p.y * height, p.r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  // Screen Shake
+  ctx.save();
+  if (screenShake > 0 && !Player.reducedMotion) {
+    ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    screenShake *= 0.85;
+    if (screenShake < 0.2) screenShake = 0;
+  } else if (Player.reducedMotion) {
+    screenShake = 0;
+  }
+
+  // Response flash
+  if (flashAlpha > 0.005) {
+    ctx.save(); ctx.fillStyle = flashColor; ctx.globalAlpha = flashAlpha;
+    ctx.fillRect(0, 0, width, height); ctx.restore();
+    flashAlpha *= 0.86;
+  }
+
+  drawTrail(now, pal);
+
+  // Coin chip on standard screens
+  if (["REVIVE_MODAL", "CHALLENGE_INTRO", "TUTORIAL"].indexOf(gameState) === -1) {
+    const cStr = String(Player.coins);
+    ctx.font = "800 13px sans-serif";
+    const chipW = Math.max(72, ctx.measureText(cStr).width + 36);
+    ctx.fillStyle = "rgba(15,23,42,0.82)";
+    roundRect(ctx, safeLeft + 14, topY, chipW, 34, 17); ctx.fill();
+    ctx.strokeStyle = "rgba(250,204,21,0.35)"; ctx.lineWidth = 1.2; ctx.stroke();
+    drawCoinIcon(safeLeft + 31, topY + 17, 9.5);
+    ctx.fillStyle = "#facc15"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText(cStr, safeLeft + 46, topY + 18);
+  }
+
+  // State Dispatch
+  if (gameState === "MENU") {
+    drawMenuScreen(now, pal, topY, botPad, cx);
+  } else if (gameState === "TUTORIAL") {
+    drawTutorialScreen(now, pal, topY, botPad, cx);
+  } else if (gameState === "DAILY_CAL") {
+    drawDailyCalendar(pal, topY, botPad, cx);
+  } else if (gameState === "GHOST_HUB") {
+    drawGhostHub(pal, topY, botPad, cx);
+  } else if (gameState === "SHOP") {
+    drawShopScreen(pal, topY, botPad, cx);
+  } else if (gameState === "GOALS") {
+    drawGoalsScreen(pal, topY, botPad, cx);
+  } else if (gameState === "RANK") {
+    drawRankScreen(pal, topY, botPad, cx);
+  } else if (gameState === "SETTINGS") {
+    drawSettingsScreen(pal, topY, botPad, cx);
+  }
+
+  // ===================== STATE: CHALLENGE_INTRO =====================
+  else if (gameState === "CHALLENGE_INTRO" && activeChallenge) {
+    introTimer -= dt / 1000;
+    if (introTimer <= 0) beginMatchRun();
+
+    const ch = activeChallenge;
+    const g = ch.ghost;
+    const cw = Math.min(width - 42, 340), chH = 296, cy = height * 0.47;
+
+    ctx.fillStyle = pal.cardBg;
+    roundRect(ctx, cx - cw / 2, cy - chH / 2, cw, chH, 26); ctx.fill();
+    ctx.strokeStyle = ch.mode === "ZEN" ? "#34d399" : (ch.mode === "BLITZ" ? "#facc15" : pal.ghost);
+    ctx.lineWidth = 2.4; ctx.stroke();
+
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = ch.attempts > 0 ? "#facc15" : pal.accent;
+    ctx.font = "900 11px sans-serif";
+    ctx.fillText(ch.attempts > 0 ? ("REMATCH #" + (ch.attempts + 1)) : (ch.mode + "  |  CHALLENGE #" + ch.id), cx, cy - 114);
+
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 26px sans-serif";
+    ctx.fillText(ch.title, cx, cy - 78);
+    ctx.fillStyle = "#cbd5e1"; ctx.font = "700 13px sans-serif";
+    ctx.fillText(ch.goalText, cx, cy - 44);
+
+    ctx.fillStyle = "rgba(250,204,21,0.14)";
+    roundRect(ctx, cx - 72, cy - 22, 144, 28, 14); ctx.fill();
+    ctx.fillStyle = "#facc15"; ctx.font = "800 12px sans-serif";
+    ctx.fillText("BONUS: +" + ch.reward + " C", cx, cy - 8);
+
+    if (g) {
+      ctx.fillStyle = "rgba(255,255,255,0.06)";
+      roundRect(ctx, cx - cw / 2 + 20, cy + 20, cw - 40, 52, 15); ctx.fill();
+      ctx.fillStyle = pal.accent; ctx.font = "900 13px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(Player.playerTag, cx - cw / 2 + 36, cy + 46);
+      ctx.fillStyle = "#64748b"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("VS", cx, cy + 46);
+      drawGhostIcon(cx + cw / 2 - 42, cy + 46, 9, pal.ghost);
+      ctx.fillStyle = pal.ghost; ctx.font = "900 13px sans-serif"; ctx.textAlign = "right";
+      ctx.fillText(g.name + " (" + g.score + ")", cx + cw / 2 - 58, cy + 46);
+    } else {
+      ctx.fillStyle = "#38bdf8"; ctx.font = "800 12px sans-serif";
+      ctx.fillText(ch.mode === "BLITZ" ? "WRONG SWIPE: -3.0s PENALTY" : "NO TIMER - 3 HEARTS", cx, cy + 48);
+    }
+
+    ctx.textAlign = "center"; ctx.fillStyle = "#f8fafc"; ctx.font = "700 13px sans-serif";
+    drawWrappedText(ch.introLine, cx, cy + 100, cw - 44, 18, 2);
+
+    const maxI = ch.attempts > 0 ? 1.2 : 1.55;
+    const rat = clamp(introTimer / maxI, 0, 1);
+    ctx.fillStyle = "rgba(255,255,255,0.1)"; roundRect(ctx, cx - 100, cy + chH / 2 + 20, 200, 7, 3.5); ctx.fill();
+    ctx.fillStyle = pal.accent; roundRect(ctx, cx - 100, cy + chH / 2 + 20, Math.max(8, 200 * rat), 7, 3.5); ctx.fill();
+    ctx.fillStyle = "#94a3b8"; ctx.font = "800 10px sans-serif";
+    ctx.fillText("TAP ANYWHERE TO START NOW", cx, cy + chH / 2 + 42);
+  }
+
+  // ===================== STATE: PLAYING =====================
+  else if (gameState === "PLAYING") {
+    matchElapsedMs += dt;
+    let timeRatio = 1;
+    let urgent = false;
+
+    if (currentMode === "BLITZ") {
+      if (blitzFreezeLeft > 0) {
+        blitzFreezeLeft = Math.max(0, blitzFreezeLeft - dt / 1000);
+      } else {
+        blitzTimeLeft = Math.max(0, blitzTimeLeft - dt / 1000);
+      }
+      timeRatio = clamp(blitzTimeLeft / APP_CONFIG.blitzDurationSec, 0, 1);
+      urgent = blitzTimeLeft < 10 && blitzFreezeLeft <= 0;
+      if (blitzTimeLeft <= 0) finalizeGameOver("TIME UP");
+    } else if (currentMode === "ZEN") {
+      timeRatio = 1;
+      urgent = false;
+    } else {
+      currentPrompt.timeRemaining -= dt;
+      timeRatio = clamp(currentPrompt.timeRemaining / currentPrompt.maxTime, 0, 1);
+      urgent = timeRatio < 0.34;
+      if (currentPrompt.timeRemaining <= 0) {
+        if (activeShield) {
+          activeShield = false; sfxPower(); showQuip("Shield saved!", pal.accent, 1.1); nextQuestion(false);
+        } else {
+          onMistake("TIME OUT");
+        }
+      }
+    }
+
+    // Ghost advance
+    const g = activeChallenge ? activeChallenge.ghost : null;
+    if (g && ghostProgress < g.splits.length) {
+      while (ghostProgress < g.splits.length && matchElapsedMs >= g.splits[ghostProgress]) {
+        ghostProgress++; sfxGhostTick();
+        if (ghostProgress > score && ghostLeadState !== -1) {
+          ghostLeadState = -1; showQuip(pickRandom(BANTER.ghostLead), pal.ghost, 1.0);
+        }
+      }
+    }
+
+    // Adaptive Music Pulse
+    if (gameState === "PLAYING") stepAdaptiveMusic(dt, urgent, zone.idx, currentMode === "ZEN");
+
+    // Top-right Pause button
+    const pSize = 36, px = width - safeRight - 14 - pSize;
+    ctx.fillStyle = "rgba(15,23,42,0.82)";
+    roundRect(ctx, px, topY, pSize, pSize, 18); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 1.2; ctx.stroke();
+    drawPauseIcon(px + 18, topY + 18, 9.5);
+    registerButton(px, topY, pSize, pSize, function() { setState("PAUSED", 120); });
+
+    // Top timer / mode progress bar
+    const ruleCol = currentPrompt.isGolden ? "#facc15" : (currentPrompt.isGreen ? pal.green : pal.red);
+    if (currentMode !== "ZEN") {
+      ctx.fillStyle = "rgba(255,255,255,0.10)"; ctx.fillRect(0, safeTop, width, 6);
+      ctx.fillStyle = blitzFreezeLeft > 0 ? "#38bdf8" : (currentMode === "BLITZ" ? (urgent ? "#f43f5e" : "#facc15") : ruleCol);
+      ctx.fillRect(0, safeTop, width * timeRatio, 6);
+    }
+
+    // Score, Multiplier Bar & Mode Header
+    const hudY = topY + 50;
+    const mInfo = getMultiplier(streak);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = streak >= 5 ? mInfo.color : "#ffffff";
+    ctx.font = "900 40px sans-serif";
+    ctx.fillText(String(score), cx, hudY);
+
+    // Multiplier / Blitz clock / Zen hearts badge
+    if (currentMode === "BLITZ") {
+      ctx.fillStyle = blitzFreezeLeft > 0 ? "#38bdf8" : (urgent ? "#f43f5e" : "#facc15");
+      ctx.font = "900 12px sans-serif";
+      ctx.fillText((blitzFreezeLeft > 0 ? "FROZEN  " : "") + blitzTimeLeft.toFixed(1) + "s   |   " + mInfo.label, cx, hudY + 26);
+    } else if (currentMode === "ZEN") {
+      for (let h = 0; h < APP_CONFIG.zenLives; h++) {
+        drawHeartIcon(cx - 22 + h * 22, hudY + 26, 7.5, h < zenLivesLeft);
+      }
+    } else {
+      ctx.fillStyle = mInfo.color; ctx.font = "800 10px sans-serif";
+      const chProg = getChallengeProgress();
+      ctx.fillText(mInfo.label + "  |  " + zone.name + "  |  " + (activeChallenge ? chProg.label : ""), cx, hudY + 26);
+    }
+
+    // Mini Multiplier Bar under header
+    if (currentMode !== "ZEN" && streak > 0) {
+      const mbW = 90, mbX = cx - mbW / 2, mbY = hudY + 37;
+      const fillFrac = mInfo.mult >= 4 ? 1 : clamp((streak - mInfo.base) / (mInfo.next - mInfo.base), 0, 1);
+      ctx.fillStyle = "rgba(255,255,255,0.1)"; roundRect(ctx, mbX, mbY, mbW, 4, 2); ctx.fill();
+      ctx.fillStyle = mInfo.color; roundRect(ctx, mbX, mbY, Math.max(4, mbW * fillFrac), 4, 2); ctx.fill();
+    }
+
+    // Ghost Live Track (Classic / Daily)
+    if (g) {
+      const trackW = Math.min(width - 48, 336), trackX = cx - trackW / 2, trackY = hudY + 48;
+      const goalMax = Math.max(g.score + 1, score + 1);
+      const youFrac = Math.min(1, score / goalMax);
+      const gFrac = Math.min(1, ghostProgress / goalMax);
+
+      ctx.fillStyle = "rgba(15,23,42,0.8)"; roundRect(ctx, trackX, trackY, trackW, 18, 9); ctx.fill();
+      ctx.fillStyle = "rgba(192,132,252,0.28)";
+      roundRect(ctx, trackX + 2, trackY + 2, Math.max(12, (trackW - 4) * gFrac), 14, 7); ctx.fill();
+      ctx.fillStyle = score > ghostProgress ? "rgba(16,185,129,0.55)" : "rgba(56,189,248,0.45)";
+      roundRect(ctx, trackX + 2, trackY + 4, Math.max(10, (trackW - 4) * youFrac), 10, 5); ctx.fill();
+      drawGhostIcon(trackX + 12 + (trackW - 24) * gFrac, trackY + 9, 6.5, pal.ghost);
+      ctx.fillStyle = score >= ghostProgress ? "#facc15" : pal.accent;
+      ctx.beginPath(); ctx.arc(trackX + 12 + (trackW - 24) * youFrac, trackY + 9, 5, 0, Math.PI * 2); ctx.fill();
+
+      ctx.font = "800 10px sans-serif";
+      ctx.textAlign = "left"; ctx.fillStyle = pal.accent; ctx.fillText(Player.playerTag + " " + score, trackX + 6, trackY + 28);
+      ctx.textAlign = "right"; ctx.fillStyle = pal.ghost; ctx.fillText(g.name + " " + ghostProgress + "/" + g.score, trackX + trackW - 6, trackY + 28);
+    }
+
+    // Live Quip text
+    if (reactionQuip.timer > 0) {
+      reactionQuip.timer -= dt / 1000;
+      ctx.save(); ctx.globalAlpha = clamp(reactionQuip.timer * 3, 0, 1);
+      ctx.font = "800 12px sans-serif"; ctx.fillStyle = reactionQuip.color; ctx.textAlign = "center";
+      ctx.fillText(reactionQuip.text, cx, height * 0.285); ctx.restore();
+    }
+
+    // Expanding rings
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const rg = rings[i]; rg.r += 11; rg.alpha -= 0.04;
+      if (rg.alpha <= 0) { rings.splice(i, 1); continue; }
+      ctx.save(); ctx.strokeStyle = rg.color; ctx.globalAlpha = rg.alpha; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+
+    // Fly-out Ghost Cards
+    const cardW = Math.min(width - 48, 332), cardH = Math.min(height * 0.39, 300);
+    for (let i = flyCards.length - 1; i >= 0; i--) {
+      const fc = flyCards[i]; fc.x += fc.vx; fc.y += fc.vy; fc.rot += fc.vrot; fc.alpha -= 0.055;
+      if (fc.alpha <= 0) { flyCards.splice(i, 1); continue; }
+      ctx.save(); ctx.globalAlpha = fc.alpha; ctx.translate(fc.x, fc.y); ctx.rotate(fc.rot);
+      ctx.fillStyle = pal.cardBg; roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 26); ctx.fill();
+      ctx.strokeStyle = fc.color; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+    }
+
+    // Main Active Card
+    cardScale += (1.0 - cardScale) * 0.22;
+    cardTilt += (0 - cardTilt) * 0.22;
+    const cardY = height * 0.525;
+
+    ctx.save(); ctx.translate(cx, cardY); ctx.scale(cardScale, cardScale); ctx.rotate(cardTilt);
+    ctx.fillStyle = currentPrompt.isGolden ? "rgba(38, 28, 6, 0.95)" : pal.cardBg;
+    roundRect(ctx, -cardW / 2, -cardH / 2, cardW, cardH, 26); ctx.fill();
+    ctx.strokeStyle = activeShield ? pal.accent : (currentPrompt.isGolden ? "#facc15" : ruleCol);
+    if (!Player.reducedMotion) {
+      ctx.shadowColor = activeShield ? pal.accent : (currentPrompt.isGolden ? "#facc15" : ruleCol);
+      ctx.shadowBlur = currentPrompt.isGolden ? 28 : 18;
+    }
+    ctx.lineWidth = (activeShield || currentPrompt.isGolden) ? 4.5 : 3.5; ctx.stroke(); ctx.shadowBlur = 0;
+
+    // Rule Pill
+    ctx.fillStyle = currentPrompt.isGreen ? "rgba(16,185,129,0.16)" : "rgba(244,63,94,0.16)";
+    roundRect(ctx, -cardW / 2 + 16, -cardH / 2 + 16, cardW - 32, 38, 13); ctx.fill();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = currentPrompt.isGreen ? pal.green : pal.red; ctx.font = "900 13px sans-serif";
+    ctx.fillText(
+      (currentPrompt.isGolden ? "GOLD +3C  |  " : "") + (currentPrompt.isGreen ? pal.matchLabel : pal.oppLabel),
+      0, -cardH / 2 + 35
+    );
+
+    // Distractor Word
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 44px sans-serif";
+    ctx.fillText(currentPrompt.fakeText, 0, -14);
+
+    // Signature Arrow
+    drawStudioArrow(0, cardH * 0.22, DIRS[currentPrompt.arrowDir].angle, currentPrompt.isGreen ? pal.green : pal.red, 0.9);
+    ctx.restore();
+
+    // 3-Booster Dock: SHIELD | SLOW | SKIP (compact & balanced)
+    const dockY = height - botPad - 56;
+    const wDock = Math.min(width - 28, 344);
+    const gap = 8;
+    const bw = (wDock - gap * 2) / 3;
+    const bx0 = cx - wDock / 2;
+
+    const boosters = [
+      { label: activeShield ? "ON" : "SHD " + Player.shields, col: activeShield ? "#10b981" : pal.accent, kind: "shield", fn: useShield },
+      { label: (activeSlowMo ? slowMoTurns + "L" : (blitzFreezeLeft > 0 ? "FRZ" : "SLW " + Player.slowMos)), col: (activeSlowMo || blitzFreezeLeft > 0) ? "#38bdf8" : "#facc15", kind: "clock", fn: useSlowMo },
+      { label: "SKP " + Player.skips, col: "#c084fc", kind: "skip", fn: useSkip }
+    ];
+    for (let i = 0; i < boosters.length; i++) {
+      const b = boosters[i], bx = bx0 + i * (bw + gap);
+      const isZenDis = currentMode === "ZEN" && b.kind === "clock";
+      ctx.fillStyle = isZenDis ? "rgba(15,23,42,0.45)" : "rgba(15,23,42,0.88)";
+      roundRect(ctx, bx, dockY, bw, 46, 23); ctx.fill();
+      ctx.strokeStyle = isZenDis ? "rgba(255,255,255,0.08)" : b.col; ctx.lineWidth = 1.4; ctx.stroke();
+      if (b.kind === "shield") drawShieldIcon(bx + 22, dockY + 23, 8.5, b.col);
+      else if (b.kind === "clock") drawClockIcon(bx + 22, dockY + 23, 8.5, isZenDis ? "#475569" : b.col);
+      else drawSkipIcon(bx + 22, dockY + 23, 8, b.col);
+      ctx.fillStyle = isZenDis ? "#64748b" : "#ffffff"; ctx.font = "900 11px sans-serif"; ctx.textAlign = "left";
+      ctx.fillText(b.label, bx + 38, dockY + 24);
+      registerButton(bx, dockY, bw, 46, b.fn);
+    }
+
+    if (urgent && !Player.reducedMotion) {
+      const vig = currentMode === "BLITZ" ? 0.34 : (1 - timeRatio / 0.34) * 0.4;
+      const gRad = ctx.createRadialGradient(cx, height / 2, Math.min(width, height) * 0.3, cx, height / 2, Math.max(width, height) * 0.72);
+      gRad.addColorStop(0, "rgba(244,63,94,0)"); gRad.addColorStop(1, "rgba(244,63,94," + vig + ")");
+      ctx.fillStyle = gRad; ctx.fillRect(0, 0, width, height);
+    }
+  }
+
+  // ===================== STATE: PAUSED =====================
+  else if (gameState === "PAUSED") {
+    ctx.fillStyle = "rgba(3,6,17,0.90)"; ctx.fillRect(0, 0, width, height);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 34px sans-serif"; ctx.fillText("PAUSED", cx, height * 0.28);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "700 13px sans-serif";
+    ctx.fillText(currentMode + "  |  SCORE: " + score + "  |  STREAK: " + streak, cx, height * 0.34);
+
+    const bw = Math.min(width - 64, 248);
+    drawPillButton(cx - bw / 2, height * 0.43, bw, 52, pal.accent, "RESUME", "#030611", null, 17, function() {
+      lastNow = performance.now(); setState("PLAYING", 120);
+    });
+    drawPillButton(cx - bw / 2, height * 0.53, bw, 48, "rgba(255,255,255,0.1)", "RESTART", "#ffffff", "rgba(255,255,255,0.22)", 15, beginMatchRun);
+    drawPillButton(cx - bw / 2, height * 0.62, bw, 48, "rgba(244,63,94,0.18)", "QUIT TO MENU", "#fb7185", "rgba(244,63,94,0.4)", 14, function() {
+      setState("MENU", 120);
+    });
+  }
+
+  // ===================== STATE: REVIVE_MODAL =====================
+  else if (gameState === "REVIVE_MODAL") {
+    reviveTimer -= Math.min(Math.max((now - reviveLast) / 1000, 0), 0.1);
+    reviveLast = now;
+    if (reviveTimer <= 0) finalizeGameOver(lastMistakeReason);
+
+    ctx.fillStyle = "rgba(3,6,17,0.94)"; ctx.fillRect(0, 0, width, height);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = pal.red; ctx.font = "800 13px sans-serif"; ctx.fillText(lastMistakeReason, cx, height * 0.22);
+    ctx.fillStyle = "#facc15"; ctx.font = "900 32px sans-serif"; ctx.fillText("CONTINUE?", cx, height * 0.28);
+
+    const ringR = 48, ringY = height * 0.41;
+    ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(cx, ringY, ringR, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "#facc15";
+    ctx.beginPath(); ctx.arc(cx, ringY, ringR, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, reviveTimer / 5.0)); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 44px sans-serif";
+    ctx.fillText(String(Math.max(1, Math.ceil(reviveTimer))), cx, ringY + 2);
+
+    const bw = Math.min(width - 56, 260);
+    let nextBtnY = height * 0.54;
+    if (Player.hasNativeRewarded()) {
+      drawPillButton(cx - bw / 2, nextBtnY, bw, 50, "#10b981", "WATCH AD TO REVIVE", "#030611", null, 15, function() {
+        Player.showRewarded("REVIVE", revivePlayer);
+      });
+      nextBtnY += 62;
+    }
+
+    const canAfford = Player.coins >= APP_CONFIG.reviveCoinCost;
+    drawPillButton(cx - bw / 2, nextBtnY, bw, 50, canAfford ? "#facc15" : "rgba(255,255,255,0.08)",
+      "REVIVE (" + APP_CONFIG.reviveCoinCost + " COINS)", canAfford ? "#030611" : "#64748b", canAfford ? null : "rgba(255,255,255,0.16)", 15,
+      function() {
+        if (Player.spendCoins(APP_CONFIG.reviveCoinCost)) revivePlayer();
+        else showToast("Not enough coins!", "#f43f5e");
+      });
+    ctx.fillStyle = "#94a3b8"; ctx.font = "800 14px sans-serif"; ctx.fillText("NO THANKS", cx, nextBtnY + 68);
+    registerButton(cx - 80, nextBtnY + 46, 160, 44, function() { finalizeGameOver(lastMistakeReason); });
+  }
+
+  // ===================== STATE: GAMEOVER =====================
+  else if (gameState === "GAMEOVER") {
+    const ch = activeChallenge;
+    const cleared = ch ? ch.cleared : false;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+
+    ctx.fillStyle = cleared ? "#10b981" : (isNewBest ? "#facc15" : pal.red);
+    ctx.font = "900 26px sans-serif";
+    ctx.fillText(cleared ? "CHALLENGE CLEARED!" : (isNewBest ? "NEW BEST!" : (currentMode === "ZEN" ? "ZEN COMPLETE" : "GAME OVER")), cx, topY + 62);
+
+    ctx.fillStyle = "#ffffff"; ctx.font = "900 54px sans-serif";
+    ctx.fillText(String(score), cx, topY + 112);
+
+    const avgMs = runReactionCount > 0 ? Math.round(runReactionSum / runReactionCount) : 0;
+    const accPct = (score + wrongThisRun) > 0 ? Math.round((score / (score + wrongThisRun)) * 100) : 100;
+    const wBox = Math.min(width - 36, 344), lx = cx - wBox / 2;
+
+    // 4-metric Analytics Strip
+    const statY = topY + 150;
+    ctx.fillStyle = pal.cardBg; roundRect(ctx, lx, statY, wBox, 50, 14); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.12)"; ctx.lineWidth = 1.2; ctx.stroke();
+    const mArr = [
+      ["AVG", avgMs > 0 ? (avgMs + "ms") : "-"],
+      ["FAST", runFastestMs > 0 ? (runFastestMs + "ms") : "-"],
+      ["ACC", accPct + "%"],
+      ["COINS", "+" + sessionCoins]
+    ];
+    for (let i = 0; i < 4; i++) {
+      const mx = lx + (wBox / 4) * (i + 0.5);
+      ctx.fillStyle = "#64748b"; ctx.font = "800 9px sans-serif"; ctx.fillText(mArr[i][0], mx, statY + 16);
+      ctx.fillStyle = i === 3 ? "#facc15" : "#ffffff"; ctx.font = "900 13px sans-serif"; ctx.fillText(mArr[i][1], mx, statY + 34);
+    }
+
+    // Playful Banter Card
+    const r = getRank(score);
+    const badgeY = statY + 62;
+    ctx.fillStyle = pal.cardBg; roundRect(ctx, lx, badgeY, wBox, 92, 18); ctx.fill();
+    ctx.strokeStyle = cleared ? "#10b981" : (ch && ch.attempts >= 1 ? "#facc15" : r.color);
+    ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = r.color; ctx.font = "900 14px sans-serif";
+    ctx.fillText(r.title + "  |  " + currentMode + (ghostBeatenThisRun ? "  |  GHOST W" : ""), cx, badgeY + 24);
+    ctx.fillStyle = "#f8fafc"; ctx.font = "700 12px sans-serif";
+    drawWrappedText(endBanter, cx, badgeY + 56, wBox - 30, 17, 2);
+    ctx.fillStyle = "#94a3b8"; ctx.font = "800 10px sans-serif";
+    ctx.fillText("+" + sessionXpEarned + " XP  |  " + (ch ? (ch.title + "  |  Try #" + (ch.attempts + 1)) : lastMistakeReason), cx, badgeY + 80);
+
+    // Compact Action Stack
+    const bw = Math.min(width - 48, 272);
+    let btnY = badgeY + (height < 620 ? 104 : clamp(Math.round((height - botPad - badgeY - 270) * 0.4), 110, 148));
+
+    if (ch && !cleared && currentMode === "CLASSIC") {
+      drawPillButton(cx - bw / 2, btnY, bw, 46, pal.accent, "RETRY CHALLENGE", "#030611", null, 15, retryCurrentChallenge);
+      btnY += 54;
+      drawPillButton(cx - bw / 2, btnY, bw, 40, "rgba(255,255,255,0.1)", "NEW CHALLENGE", "#ffffff", "rgba(255,255,255,0.2)", 12, function() {
+        launchMode(currentMode, null);
+      });
+      btnY += 48;
+    } else {
+      drawPillButton(cx - bw / 2, btnY, bw, 46, pal.accent, currentMode === "CLASSIC" ? "NEXT CHALLENGE" : "PLAY AGAIN", "#030611", null, 15, function() {
+        launchMode(currentMode, null);
+      });
+      btnY += 54;
+    }
+
+    // Side-by-side Share Poster PNG + Share Ghost Code
+    const half = (bw - 8) / 2;
+    drawPillButton(cx - bw / 2, btnY, half, 42, "#10b981", "SHARE CARD", "#030611", null, 12, shareScoreCardPNG);
+    drawPillButton(cx - bw / 2 + half + 8, btnY, half, 42, "rgba(192,132,252,0.2)", "GHOST CODE", pal.ghost, pal.ghost, 12, shareGhostCodeText);
+    btnY += 50;
+
+    if (sessionCoins > 0 && !doubleCoinsClaimed && Player.hasNativeRewarded()) {
+      drawPillButton(cx - bw / 2, btnY, bw, 40, "#facc15", "2X COINS (+" + sessionCoins + ")", "#030611", null, 12, function() {
+        Player.showRewarded("DOUBLE_COINS", function() {
+          if (!doubleCoinsClaimed) {
+            doubleCoinsClaimed = true; Player.addCoins(sessionCoins); sessionCoins *= 2; showToast("Coins doubled!", "#facc15");
+          }
+        });
+      });
+      btnY += 48;
+    }
+
+    drawPillButton(cx - 78, btnY, 156, 36, "rgba(255,255,255,0.08)", "MAIN MENU", "#cbd5e1", "rgba(255,255,255,0.16)", 11, function() {
+      setState("MENU", 100);
+    });
+  }
+
+  // Particles & Floating texts
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i]; pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.14; pt.alpha -= pt.decay;
+    if (pt.alpha <= 0) { particles.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = pt.alpha; ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i]; ft.y += ft.vy; ft.alpha -= 0.022;
+    if (ft.alpha <= 0) { floatingTexts.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = clamp(ft.alpha, 0, 1);
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = "900 " + Math.round(16 * ft.scale) + "px sans-serif";
+    ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
+  }
+
+  ctx.restore();
+
+  if (toast.timer > 0) {
+    toast.timer -= dt / 1000;
+    ctx.save(); ctx.globalAlpha = clamp(toast.timer * 2.5, 0, 1);
+    ctx.font = "800 12px sans-serif";
+    const tw = Math.min(width - 36, ctx.measureText(toast.text).width + 32);
+    const ty = safeTop + 56;
+    ctx.fillStyle = "rgba(15,23,42,0.96)"; roundRect(ctx, cx - tw / 2, ty, tw, 34, 17); ctx.fill();
+    ctx.strokeStyle = toast.color; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(toast.text, cx, ty + 18); ctx.restore();
+  }
+
+  window.requestAnimationFrame(render);
+}
+
+// Hash invite loader
+try {
+  const h = window.location.hash || "";
+  if (h.indexOf("BL1-") !== -1) {
+    const parsed = decodeGhostCode(h);
+    if (parsed) {
+      Player.friendGhost = parsed; Player.ghostPref = "FRIEND"; Player.save();
+      showToast("Ghost loaded: " + parsed.name + " (" + parsed.score + ")!", "#c084fc");
+    }
+  }
+} catch (e) {}
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.protocol === "http:")) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("./sw.js").catch(function() {});
+  });
+}
+
+// Auto-launch interactive tutorial on very first play
+if (!Player.tutorialDone) {
+  startTutorial();
+} else if (canClaimDailyLogin()) {
+  setState("DAILY_CAL", 150);
+}
+
+window.requestAnimationFrame(render);
+</script>
+</body>
+</html>
